@@ -1,4 +1,3 @@
-// `satisfies`, not a typed constant: the Vite i18n plugin only accepts an object literal as default export.
 import type en from './en'
 
 export default {
@@ -11,7 +10,7 @@ export default {
     },
     language: {
         label: 'Lingua',
-        current: 'Lingua: {name}',
+        current: 'Lingua: {name}, {code}',
         names: { en: 'English', it: 'Italiano' }
     },
     spinner: { loading: 'Caricamento…' },

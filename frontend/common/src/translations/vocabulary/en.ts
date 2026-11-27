@@ -1,4 +1,3 @@
-// English is the source of truth for the keys: every other language must match it (see it.ts).
 export default {
     // en.ts
     theme: {
@@ -10,7 +9,7 @@ export default {
     },
     language: {
         label: 'Language',
-        current: 'Language: {name}',
+        current: 'Language: {name}, {code}',
         names: { en: 'English', it: 'Italiano' }
     },
     spinner: { loading: 'Loading…' },
