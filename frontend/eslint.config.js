@@ -2,6 +2,7 @@ import pluginVue from 'eslint-plugin-vue'
 import {defineConfigWithVueTs, vueTsConfigs} from '@vue/eslint-config-typescript'
 import prettierConfig from 'eslint-config-prettier'
 import {RASTER_EXTENSIONS} from './common/src/images/rasterFormats.ts'
+import playwright from 'eslint-plugin-playwright'
 
 const APPS = ['player', 'admin']
 const MODULES = {player: ['player-identity'], admin: []}
@@ -26,7 +27,7 @@ const NO_THROWN_ERRORS = {
     rules: {
         'no-restricted-syntax': [
             'error',
-            { selector: 'ThrowStatement', message: 'Return a failure with fail() instead of throwing.' },
+            {selector: 'ThrowStatement', message: 'Return a failure with fail() instead of throwing.'},
             {
                 selector: "CallExpression[callee.object.name='Promise'][callee.property.name='reject']",
                 message: 'Resolve with a failure instead of rejecting.',
@@ -49,7 +50,13 @@ export default defineConfigWithVueTs(
     pluginVue.configs['flat/recommended'],
     vueTsConfigs.recommended,
     prettierConfig,
-    {ignores: ['**/dist/**', '**/node_modules/**', '**/coverage/**', '**/*.config.ts', '**/*.config.js']},
+    {
+        ignores: ['**/dist/**', '**/dist-e2e/**', '**/playwright-report/**', '**/test-results/**', '**/node_modules/**', '**/coverage/**', '**/*.config.ts', '**/*.config.js']
+    },
+    {
+        ...playwright.configs['flat/recommended'],
+        files: ['player/e2e/**/*.ts']
+    },
     restrict('common', {group: APPS, message: 'common is presentation-only: it must never depend on an app.'}),
     ...APPS.map((app) => {
         const others = APPS.filter((other) => other !== app)
