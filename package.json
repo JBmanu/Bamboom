@@ -21,7 +21,7 @@
       "bash -c './gradlew :api-gateway:format'",
       "bash -c './gradlew :api-gateway:lint'"
     ],
-    "micro-services/player-identity/src/**/*.ts": [
+    "micro-services/player-identity/{src,tests}/**/*.ts": [
       "bash -c './gradlew :player-identity:format'",
       "bash -c './gradlew :player-identity:lint'"
     ],

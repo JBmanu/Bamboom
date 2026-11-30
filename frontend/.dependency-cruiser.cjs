@@ -56,15 +56,14 @@ module.exports = {
             },
         },
         {
-            // These layers are plain TypeScript: they can be tested and reused without Vue, and Zod never reaches the main bundle through them.
             name: 'identity-layers-must-not-use-frameworks',
             severity: 'error',
             from: {path: '^player/src/player-identity/(schemas|errors|api)/'},
-            // Real packages resolve to node_modules/<name>/..., packages absent from disk keep their name: both are matched.
             to: {path: '^(node_modules/)?(vue|pinia|vue-router)(/|$)'},
         },
     ],
     options: {
+        tsPreCompilationDeps: true,
         doNotFollow: {path: 'node_modules'},
         exclude: {path: '(^|/)(coverage|dist|node_modules)/'},
     },
