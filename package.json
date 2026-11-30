@@ -45,7 +45,7 @@
       "bash -c './gradlew :admin:format'",
       "bash -c './gradlew :admin:lint'"
     ],
-    "frontend/player/{src,tests}/**/*.{ts,vue}": [
+    "frontend/player/{src,tests,e2e}/**/*.{ts,vue}": [
       "bash -c './gradlew :player:format'",
       "bash -c './gradlew :player:lint'"
     ],
