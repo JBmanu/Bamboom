@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { LOGIN_PATH } from '../src/player-identity/routePaths.ts'
 import { showPasswordUpdatedPopUp } from './utils/passwordResetScreens.ts'
-import { tabUntilFocused } from './utils/keyboard.ts'
+import { pressTab, tabUntilFocused } from './utils/keyboard.ts'
 
 // With the animations on, unlike the axe scans: the pop-up closes only after its exit animation has ended.
 test('given the password updated pop-up, when the player presses Escape, then the login opens', async ({ page }) => {
@@ -26,7 +26,7 @@ test('given the language menu opened from the keyboard, when the player presses 
     await expect(italianChoice).toBeVisible()
     await expect(languageButton).toHaveAttribute('aria-expanded', 'true')
 
-    await page.keyboard.press('Tab')
+    await pressTab(page)
     await expect(page.getByRole('button', { name: 'English', exact: true })).toBeFocused()
 
     await page.keyboard.press('Escape')
