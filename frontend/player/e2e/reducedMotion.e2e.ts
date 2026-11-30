@@ -4,7 +4,8 @@ import { openLanguageMenu, submitIncompleteRegistration, submitWrongPassword } f
 import { readStartedCssMotions, recordCssMotion } from './utils/cssMotionRecorder.ts'
 import { requestResetCode, saveNewPassword } from './utils/passwordResetScreens.ts'
 
-const ALLOWED_CSS_MOTION = /^animation pulse on svg\./
+/** The only motion left on purpose: the pulse of the spinner. Vue may add a hash to the keyframes of scoped styles. */
+const ALLOWED_CSS_MOTION = /^animation pulse(-[0-9a-f]+)? on svg\./
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } })
 
