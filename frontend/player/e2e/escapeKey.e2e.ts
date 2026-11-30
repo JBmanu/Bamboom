@@ -15,7 +15,9 @@ test('given the password updated pop-up, when the player presses Escape, then th
     await expect(page.getByRole('dialog')).toBeHidden()
 })
 
-test('given the language menu opened from the keyboard, when the player presses Escape, then it closes and the focus returns to its button', async ({ page }) => {
+test('given the language menu opened from the keyboard, when the player presses Escape, then it closes and the focus returns to its button', async ({
+    page
+}) => {
     await page.goto(LOGIN_PATH)
     await expect(page.getByRole('heading', { name: 'Welcome back!' })).toBeVisible()
     const languageButton = page.getByRole('button', { name: 'Language: English' })
