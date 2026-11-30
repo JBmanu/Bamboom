@@ -8,11 +8,14 @@
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run --coverage",
-    "type-check": "vue-tsc --noEmit",
+    "build:e2e": "vite build --mode e2e --outDir dist-e2e",
+    "preview:e2e": "vite preview --outDir dist-e2e --port 4173 --strictPort",
+    "test:e2e": "playwright test",
     "test:watch": "vitest",
-    "clean": "rm -rf dist",
-    "lint": "eslint . && prettier --check src/ tests/",
-    "format": "eslint . --fix && prettier --write src/ tests/"
+    "type-check": "vue-tsc --noEmit && tsc -p tsconfig.e2e.json",
+    "clean": "rm -rf dist dist-e2e test-results playwright-report",
+    "lint": "eslint . && prettier --check src/ tests/ e2e/",
+    "format": "eslint . --fix && prettier --write src/ tests/ e2e/"
   },
   "dependencies": {
     "@bamboom/common": "*",

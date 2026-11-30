@@ -22,7 +22,8 @@ const panel = useTemplateRef<HTMLElement>('panel')
 const isOpen = ref(false)
 
 const options = computed(() => SUPPORTED_LANGUAGES.map((value) => ({ value, name: t(nameKeyOf(value)) })))
-const buttonLabel = computed(() => t('common.language.current', { name: t(nameKeyOf(language.value)) }))
+const languageCode = computed(() => language.value.toUpperCase())
+const buttonLabel = computed(() => t('common.language.current', { name: t(nameKeyOf(language.value)), code: languageCode.value }))
 
 // The browser opens and closes the panel (Esc, click outside); we only follow its state.
 function followPanelState(event: Event) {
@@ -50,7 +51,7 @@ async function choose(chosenLanguage: Language) {
             :title="buttonLabel"
         >
             <template #start><VIcon :icon="FLAGS[language]" class="size-5 overflow-hidden rounded-full" /></template>
-            {{ language.toUpperCase() }}
+            {{ languageCode }}
             <template #end><VIcon :icon="CaretDownIcon" class="size-4" /></template>
         </VButton>
 

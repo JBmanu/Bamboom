@@ -20,13 +20,16 @@ beforeEach(() => {
     document.documentElement.removeAttribute('lang')
 })
 
+const ENGLISH_BUTTON_LABEL = 'Language: English, EN'
+const ITALIAN_BUTTON_LABEL = 'Lingua: Italiano, IT'
+
 describe('LanguageSwitcher', () => {
     it('shows the flag and short code of the current language on the button, named after it', async () => {
         const { wrapper } = await mountSwitcher()
 
         expect(trigger(wrapper).text()).toBe('EN')
         expect(trigger(wrapper).findAll('svg')).toHaveLength(2) // the flag and the arrow
-        expect(trigger(wrapper).attributes('aria-label')).toBe('Language: English')
+        expect(trigger(wrapper).attributes('aria-label')).toBe(ENGLISH_BUTTON_LABEL)
     })
 
     it('starts closed and opens when the button is pressed', async () => {
@@ -52,7 +55,7 @@ describe('LanguageSwitcher', () => {
 
         await choice(wrapper, languages.it).trigger('click')
 
-        await vi.waitFor(() => expect(trigger(wrapper).attributes('aria-label')).toBe('Lingua: Italiano'))
+        await vi.waitFor(() => expect(trigger(wrapper).attributes('aria-label')).toBe(ITALIAN_BUTTON_LABEL))
         expect(trigger(wrapper).attributes('aria-expanded')).toBe('false')
         expect(trigger(wrapper).text()).toBe('IT')
         expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe(languages.it)
@@ -64,7 +67,7 @@ describe('LanguageSwitcher', () => {
 
         const { wrapper } = await mountSwitcher()
 
-        expect(trigger(wrapper).attributes('aria-label')).toBe('Lingua: Italiano')
+        expect(trigger(wrapper).attributes('aria-label')).toBe(ITALIAN_BUTTON_LABEL)
         expect(wrapper.get('[popover]').attributes('aria-label')).toBe('Lingua')
     })
 
@@ -76,7 +79,7 @@ describe('LanguageSwitcher', () => {
         await firstTrigger.trigger('click')
         await wrapper.findAll(`[popover] button[lang="${languages.it}"]`)[0].trigger('click')
 
-        await vi.waitFor(() => expect(secondTrigger.attributes('aria-label')).toBe('Lingua: Italiano'))
+        await vi.waitFor(() => expect(secondTrigger.attributes('aria-label')).toBe(ITALIAN_BUTTON_LABEL))
     })
 
     it('stays on the current language when the chosen one cannot be loaded', async () => {
@@ -86,7 +89,7 @@ describe('LanguageSwitcher', () => {
         await choice(wrapper, languages.it).trigger('click')
 
         await vi.waitFor(() => expect(consoleError).toHaveBeenCalledWith(expect.stringContaining(languages.it), expect.any(Error)))
-        expect(trigger(wrapper).attributes('aria-label')).toBe('Language: English')
+        expect(trigger(wrapper).attributes('aria-label')).toBe(ENGLISH_BUTTON_LABEL)
         consoleError.mockRestore()
     })
 })

@@ -10,7 +10,7 @@ export default {
     },
     language: {
         label: 'Language',
-        current: 'Language: {name}',
+        current: 'Language: {name}, {code}',
         names: { en: 'English', it: 'Italiano' }
     },
     spinner: { loading: 'Loading…' },

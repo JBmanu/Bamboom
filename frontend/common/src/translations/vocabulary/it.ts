@@ -11,7 +11,7 @@ export default {
     },
     language: {
         label: 'Lingua',
-        current: 'Lingua: {name}',
+        current: 'Lingua: {name}, {code}',
         names: { en: 'English', it: 'Italiano' }
     },
     spinner: { loading: 'Caricamento…' },

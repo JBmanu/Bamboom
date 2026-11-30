@@ -5,8 +5,8 @@ import { installPopoverStub } from '../utils/installPopoverStub.ts'
 import { mountPlayer } from '../utils/mountPlayer.ts'
 
 // What the language button says about the language in use: its accessible name.
-const ENGLISH_BUTTON_LABEL = 'Language: English'
-const ITALIAN_BUTTON_LABEL = 'Lingua: Italiano'
+const ENGLISH_BUTTON_LABEL = 'Language: English, EN'
+const ITALIAN_BUTTON_LABEL = 'Lingua: Italiano, IT'
 
 const languageButtonOf = (container: HTMLElement) => container.querySelector<HTMLButtonElement>('button[aria-controls]')!
 const choiceFor = (container: HTMLElement, language: string) => container.querySelector<HTMLButtonElement>(`[popover] button[lang="${language}"]`)!

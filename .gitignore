@@ -293,3 +293,8 @@ gradle-app.setting
 
 # Coverage
 **/coverage/
+
+#frontend/player
+**/dist-e2e/
+**/test-results/
+**/playwright-report/
