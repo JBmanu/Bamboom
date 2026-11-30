@@ -15,9 +15,7 @@ test('given the password updated pop-up, when the player presses Escape, then th
     await expect(page.getByRole('dialog')).toBeHidden()
 })
 
-test('given the language menu opened from the keyboard, when the player presses Escape, then it closes and the focus returns to its button', async ({
-    page
-}) => {
+test('given the language menu opened from the keyboard, when the player presses Escape, then it closes and the focus returns to its button', async ({ page }) => {
     await page.goto(LOGIN_PATH)
     await expect(page.getByRole('heading', { name: 'Welcome back!' })).toBeVisible()
     const languageButton = page.getByRole('button', { name: 'Language: English' })
@@ -28,7 +26,6 @@ test('given the language menu opened from the keyboard, when the player presses 
     await expect(italianChoice).toBeVisible()
     await expect(languageButton).toHaveAttribute('aria-expanded', 'true')
 
-    // The focus has to leave the button first, or finding it there after Escape would prove nothing.
     await page.keyboard.press('Tab')
     await expect(page.getByRole('button', { name: 'English', exact: true })).toBeFocused()
 

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
-import { DEMO_ACCOUNT } from '../src/player-identity/api/demoAuthService.ts'
 import { LOGIN_PATH, REGISTER_PATH } from '../src/player-identity/routePaths.ts'
+import { openLanguageMenu, submitIncompleteRegistration, submitWrongPassword } from './utils/accessPageSteps.ts'
 import { showPasswordUpdatedPopUp, showResetCodeStep } from './utils/passwordResetScreens.ts'
 
 const WCAG_A_AND_AA_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
@@ -9,19 +9,12 @@ const THEMES = ['light', 'dark'] as const
 
 async function showLoginErrorBanner(page: Page): Promise<void> {
     await page.goto(LOGIN_PATH)
-    await page.getByRole('textbox', { name: 'Email' }).fill(DEMO_ACCOUNT.email)
-    await page.getByLabel('Password', { exact: true }).fill('not-the-demo-password')
-    await page.getByRole('button', { name: 'Log in now' }).click()
-    await expect(page.getByText('Email or password is incorrect.')).toBeVisible()
+    await submitWrongPassword(page)
 }
 
 async function showRegistrationFieldErrors(page: Page): Promise<void> {
     await page.goto(REGISTER_PATH)
-    await page.getByLabel('Password', { exact: true }).fill('panda')
-    await page.getByRole('button', { name: 'Create my account' }).click()
-    await expect(page.getByText('This field is required.').first()).toBeVisible()
-    // The meter loads its dictionaries on demand: without this the scan could run while it is still empty.
-    await expect(page.getByText(/^(Very weak|Weak|Fair|Good|Strong)$/)).toBeVisible()
+    await submitIncompleteRegistration(page)
 }
 
 async function showGoogleProfileCompletion(page: Page): Promise<void> {
@@ -33,8 +26,7 @@ async function showGoogleProfileCompletion(page: Page): Promise<void> {
 async function showOpenLanguageMenu(page: Page): Promise<void> {
     await page.goto(LOGIN_PATH)
     await expect(page.getByRole('heading', { name: 'Welcome back!' })).toBeVisible()
-    await page.getByRole('button', { name: 'Language: English' }).click()
-    await expect(page.getByRole('button', { name: 'Italiano' })).toBeVisible()
+    await openLanguageMenu(page)
 }
 
 /**
@@ -56,7 +48,6 @@ const SCANNED_SCREENS = [
 
 for (const theme of THEMES) {
     test.describe(`access screens, ${theme} theme`, () => {
-        // Without the transitions every screen is scanned in its final colours, never halfway through a fade.
         test.use({ colorScheme: theme, contextOptions: { reducedMotion: 'reduce' } })
 
         for (const { screenName, showScreen } of SCANNED_SCREENS) {
@@ -66,15 +57,12 @@ for (const theme of THEMES) {
                 await hideDecorativeOverlay(page)
 
                 const scan = await new AxeBuilder({ page }).withTags(WCAG_A_AND_AA_TAGS).analyze()
-
-                // Only what is needed to fix it: the full axe report is too long to read in a failure.
                 const violations = scan.violations.map(({ id, help, nodes }) => ({
                     rule: id,
                     help,
                     elements: nodes.map(({ target, failureSummary }) => ({ selector: target.join(' '), failureSummary }))
                 }))
                 expect(violations).toEqual([])
-                // What axe cannot judge does not fail: without this, a scan that checks no contrast would stay green.
                 expect(scan.passes.map(({ id }) => id)).toContain('color-contrast')
             })
         }
