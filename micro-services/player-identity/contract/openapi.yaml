@@ -1,0 +1,79 @@
+openapi: 3.1.0
+info:
+  title: Player identity API
+  version: 0.1.0
+  description: |
+    The HTTP contract of the player-identity service. The service owns it; the player frontend checks itself against it.
+    Failures are told apart by their `code`, never by the HTTP status: several codes share a status.
+paths: {}
+components:
+  schemas:
+    ErrorCode:
+      description: The stable code of every failure the service can answer with.
+      oneOf:
+        - const: invalid-credentials
+          description: The email or the password is wrong. The two cases are never told apart.
+        - const: email-already-registered
+          description: Another account already uses this email, whatever its letter case.
+        - const: username-already-taken
+          description: Another account already uses this username, whatever its letter case.
+        - const: reset-code-invalid
+          description: The password reset code is wrong, or no reset was requested.
+        - const: reset-code-expired
+          description: The password reset code is too old. A new one must be requested.
+        - const: reset-not-confirmed
+          description: A new password was sent before the reset code was confirmed.
+        - const: reset-proof-expired
+          description: The time to choose a new password after confirming the code is over.
+        - const: google-sign-in-cancelled
+          description: The person left Google without granting access.
+        - const: too-many-attempts
+          description: Too many attempts for this email. The response carries Retry-After.
+        - const: session-expired
+          description: The session is missing or over. The person must sign in again.
+        - const: server-failure
+          description: The service failed while handling a valid request.
+    Problem:
+      description: An RFC 9457 Problem Details document with the stable code of the failure.
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          description: Identifies the kind of problem; `about:blank` when nothing more specific exists.
+        title:
+          type: string
+          description: A short summary for developers. Clients never show it.
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+          description: An explanation of this occurrence for developers. Clients never show it.
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+  headers:
+    RetryAfter:
+      description: Whole seconds to wait before the same email may try again.
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+  responses:
+    TooManyAttempts:
+      description: The email is blocked for a while.
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Problem'
+              - type: object
+                required: [code]
+                properties:
+                  code:
+                    const: too-many-attempts

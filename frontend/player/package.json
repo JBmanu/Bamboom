@@ -15,7 +15,8 @@
     "type-check": "vue-tsc --noEmit && tsc -p tsconfig.e2e.json",
     "clean": "rm -rf dist dist-e2e test-results playwright-report",
     "lint": "eslint . && prettier --check src/ tests/ e2e/",
-    "format": "eslint . --fix && prettier --write src/ tests/ e2e/"
+    "format": "eslint . --fix && prettier --write src/ tests/ e2e/",
+    "contract:types": "openapi-typescript ../../micro-services/player-identity/contract/openapi.yaml -o src/player-identity/api/contract/identityApiContract.ts"
   },
   "dependencies": {
     "@bamboom/common": "*",

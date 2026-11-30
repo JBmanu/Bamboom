@@ -2,6 +2,6 @@
     "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
     "extends": ["../../biome.base.json"],
     "files": {
-        "includes": ["src/**/*.ts", "tests/**/*.ts", "vitest.config.ts"]
+        "includes": ["src/**/*.ts", "tests/**/*.ts", "vitest.config.ts", "!src/adapters/inbound/http/contract/identityApiContract.ts"]
     }
 }

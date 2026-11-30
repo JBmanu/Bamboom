@@ -49,6 +49,7 @@ jobs:
               - *frontend-shared
               - '.github/workflows/_node-service.yml'
               - '.github/workflows/player-frontend-e2e.yml'
+              - 'micro-services/player-identity/contract/**'
               - 'frontend/common/**'
               - 'frontend/player/**'
             admin-frontend:
