@@ -39,8 +39,8 @@ jobs:
       - uses: ./.github/actions/upload-coverage
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          flags: micro-services/progress/app/build/reports/jacoco/test/jacocoTestReport.xml
-          files: progress-app
+          files: micro-services/progress/app/build/reports/jacoco/test/jacocoTestReport.xml
+          flags: progress-app
 
       - uses: ./.github/actions/upload-coverage
         with:
