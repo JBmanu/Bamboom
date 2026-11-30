@@ -6,11 +6,11 @@ const SEC_60 = 60
 const WAIT_MS = SEC_60 * 1000
 
 /** Runs the composable in its own scope, as a component would, and gives a way to dispose it. */
-function deadline(deadlineAt: number) {
-    const resendAllowedAt = ref(deadlineAt)
+function startCountdown(deadlineAt: number) {
+    const deadline = ref(deadlineAt)
     const scope = effectScope()
-    const countdown = scope.run(() => useCountdownTo(resendAllowedAt))!
-    return { resendAllowedAt, countdown, stop: () => scope.stop() }
+    const countdown = scope.run(() => useCountdownTo(deadline))!
+    return { deadline, countdown, stop: () => scope.stop() }
 }
 
 beforeEach(() => vi.useFakeTimers())
@@ -18,7 +18,7 @@ afterEach(() => vi.useRealTimers())
 
 describe('useCountdownTo', () => {
     it('given a wait that has just started, when it is read, then it shows the whole wait and the deadline is not reached', () => {
-        const { countdown, stop } = deadline(Date.now() + WAIT_MS)
+        const { countdown, stop } = startCountdown(Date.now() + WAIT_MS)
 
         expect(countdown.secondsLeft.value).toBe(SEC_60)
         expect(countdown.isDeadlineReached.value).toBe(false)
@@ -26,7 +26,7 @@ describe('useCountdownTo', () => {
     })
 
     it('given a running wait, when time passes, then the seconds go down', () => {
-        const { countdown, stop } = deadline(Date.now() + WAIT_MS)
+        const { countdown, stop } = startCountdown(Date.now() + WAIT_MS)
 
         vi.advanceTimersByTime(10 * 1000)
 
@@ -35,7 +35,7 @@ describe('useCountdownTo', () => {
     })
 
     it('given a running wait, when it ends, then the deadline is reached and the seconds stay at zero', () => {
-        const { countdown, stop } = deadline(Date.now() + WAIT_MS)
+        const { countdown, stop } = startCountdown(Date.now() + WAIT_MS)
 
         vi.advanceTimersByTime(WAIT_MS)
         expect(countdown.isDeadlineReached.value).toBe(true)
@@ -46,17 +46,17 @@ describe('useCountdownTo', () => {
     })
 
     it('given a deadline already passed, when it is read, then the deadline is reached from the start', () => {
-        const { countdown, stop } = deadline(Date.now() - 1)
+        const { countdown, stop } = startCountdown(Date.now() - 1)
 
         expect(countdown.isDeadlineReached.value).toBe(true)
         stop()
     })
 
     it('given a finished wait, when a new deadline is set, then it counts the whole new wait from now', async () => {
-        const { resendAllowedAt, countdown, stop } = deadline(Date.now() + WAIT_MS)
+        const { deadline, countdown, stop } = startCountdown(Date.now() + WAIT_MS)
         vi.advanceTimersByTime(WAIT_MS + 400) // between two ticks: the last tick is older than the new request
 
-        resendAllowedAt.value = Date.now() + WAIT_MS
+        deadline.value = Date.now() + WAIT_MS
         await nextTick()
 
         expect(countdown.secondsLeft.value).toBe(SEC_60)
@@ -65,7 +65,7 @@ describe('useCountdownTo', () => {
     })
 
     it('given a stopped scope, when time passes, then it no longer ticks', () => {
-        const { countdown, stop } = deadline(Date.now() + WAIT_MS)
+        const { countdown, stop } = startCountdown(Date.now() + WAIT_MS)
         stop()
 
         vi.advanceTimersByTime(30 * 1000)
