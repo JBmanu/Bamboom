@@ -60,8 +60,8 @@ fi
 
 # frontend player
 if has_changes "frontend/player/" || has_changes "frontend/common/" || frontend_shared_changed; then
-    echo "→ type-check + test: frontend/player"
-    cd frontend/player && npm run type-check && npm test
+    echo "→ type-check + test + e2e: frontend/player"
+    cd frontend/player && npm run type-check && npm test && npm run test:e2e
     [ $? -ne 0 ] && EXIT_CODE=1
     cd ../..
 fi
