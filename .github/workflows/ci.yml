@@ -19,14 +19,14 @@ jobs:
     outputs:
       common-frontend: ${{ steps.filter.outputs.common-frontend }}
       player-frontend: ${{ steps.filter.outputs.player-frontend }}
-      admin-frontend:  ${{ steps.filter.outputs.admin-frontend }}
-      api-gateway:     ${{ steps.filter.outputs.api-gateway }}
+      admin-frontend: ${{ steps.filter.outputs.admin-frontend }}
+      api-gateway: ${{ steps.filter.outputs.api-gateway }}
       player-identity: ${{ steps.filter.outputs.player-identity }}
-      lobby-match:     ${{ steps.filter.outputs.lobby-match }}
-      deck-workshop:   ${{ steps.filter.outputs.deck-workshop }}
-      card-forge:      ${{ steps.filter.outputs.card-forge }}
-      progress:        ${{ steps.filter.outputs.progress }}
-      codeql-actions:  ${{ steps.filter.outputs.codeql-actions }}
+      lobby-match: ${{ steps.filter.outputs.lobby-match }}
+      deck-workshop: ${{ steps.filter.outputs.deck-workshop }}
+      card-forge: ${{ steps.filter.outputs.card-forge }}
+      progress: ${{ steps.filter.outputs.progress }}
+      codeql-actions: ${{ steps.filter.outputs.codeql-actions }}
     steps:
       - uses: actions/checkout@v7
 
@@ -48,6 +48,7 @@ jobs:
               - *shared
               - *frontend-shared
               - '.github/workflows/_node-service.yml'
+              - '.github/workflows/player-frontend-e2e.yml'
               - 'frontend/common/**'
               - 'frontend/player/**'
             admin-frontend:
@@ -106,6 +107,11 @@ jobs:
       project: player
       lockfile: frontend/package-lock.json
     secrets: inherit
+
+  player-frontend-e2e:
+    needs: changes
+    if: needs.changes.outputs.player-frontend == 'true'
+    uses: ./.github/workflows/player-frontend-e2e.yml
 
   admin-frontend:
     needs: changes
@@ -187,6 +193,7 @@ jobs:
       - card-forge
       - common-frontend
       - player-frontend
+      - player-frontend-e2e
       - admin-frontend
       - progress
       - codeql-actions
