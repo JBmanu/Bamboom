@@ -1,13 +1,11 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
 import { DEMO_ACCOUNT } from '../src/player-identity/api/demoAuthService.ts'
-import { FORGOT_PASSWORD_PATH, LOGIN_PATH, REGISTER_PATH } from '../src/player-identity/routePaths.ts'
+import { LOGIN_PATH, REGISTER_PATH } from '../src/player-identity/routePaths.ts'
+import { showPasswordUpdatedPopUp, showResetCodeStep } from './utils/passwordResetScreens.ts'
 
 const WCAG_A_AND_AA_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const THEMES = ['light', 'dark'] as const
-/** The code the demo service "sends" by email. */
-const DEMO_RESET_CODE = '123456'
-const STRONG_NEW_PASSWORD = 'bamboo-forest-explosion-42'
 
 async function showLoginErrorBanner(page: Page): Promise<void> {
     await page.goto(LOGIN_PATH)
@@ -24,22 +22,6 @@ async function showRegistrationFieldErrors(page: Page): Promise<void> {
     await expect(page.getByText('This field is required.').first()).toBeVisible()
     // The meter loads its dictionaries on demand: without this the scan could run while it is still empty.
     await expect(page.getByText(/^(Very weak|Weak|Fair|Good|Strong)$/)).toBeVisible()
-}
-
-async function showResetCodeStep(page: Page): Promise<void> {
-    await page.goto(FORGOT_PASSWORD_PATH)
-    await page.getByRole('textbox', { name: 'Email' }).fill(DEMO_ACCOUNT.email)
-    await page.getByRole('button', { name: 'Send code' }).click()
-    await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible()
-}
-
-async function showPasswordUpdatedPopUp(page: Page): Promise<void> {
-    await showResetCodeStep(page)
-    await page.getByRole('textbox', { name: 'Code' }).fill(DEMO_RESET_CODE)
-    await page.getByRole('button', { name: 'Confirm code' }).click()
-    await page.getByLabel('New password', { exact: true }).fill(STRONG_NEW_PASSWORD)
-    await page.getByRole('button', { name: 'Save new password' }).click()
-    await expect(page.getByRole('dialog', { name: 'Password updated' })).toBeVisible()
 }
 
 async function showGoogleProfileCompletion(page: Page): Promise<void> {
