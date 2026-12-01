@@ -5,6 +5,8 @@ import { fail, succeed } from '../../../src/player-identity/errors/result.ts'
 
 const COMMON_PASSWORD = 'password'
 
+const tooManyAttemptsRefusal = fail({ ...failures.tooManyAttempts, retryAllowedAt: expect.any(Number) })
+
 export type ContractFixtures = {
     /** An account that exists before the test starts. */
     readonly account: { readonly username: string; readonly email: string; readonly password: string }
@@ -106,8 +108,8 @@ export function describeAuthServiceContract(adapterName: string, createService: 
                     answers.push(await service.logIn(wrongPasswordCredentials))
                 }
 
-                expect(answers).toContainEqual(fail(failures.tooManyAttempts))
-                expect(await service.logIn(adaCredentials)).toEqual(fail(failures.tooManyAttempts))
+                expect(answers).toContainEqual(tooManyAttemptsRefusal)
+                expect(await service.logIn(adaCredentials)).toEqual(tooManyAttemptsRefusal)
                 expect(await service.fetchCurrentPlayer()).toEqual(succeed(undefined))
             })
 
@@ -117,7 +119,7 @@ export function describeAuthServiceContract(adapterName: string, createService: 
                     answers.push(await service.logIn({ email: UNKNOWN_EMAIL, password: WRONG_PASSWORD }))
                 }
 
-                expect(answers).toContainEqual(fail(failures.tooManyAttempts))
+                expect(answers).toContainEqual(tooManyAttemptsRefusal)
             })
             it('signs in with the email written in other letter case, and answers with the registered one', async () => {
                 const upperCaseCredentials = { email: account.email.toUpperCase(), password: account.password }
@@ -134,9 +136,45 @@ export function describeAuthServiceContract(adapterName: string, createService: 
                     answers.push(await service.logIn(credentials))
                 }
 
-                expect(answers).toContainEqual(fail(failures.tooManyAttempts))
-                expect(await service.logIn(adaCredentials)).toEqual(fail(failures.tooManyAttempts))
+                expect(answers).toContainEqual(tooManyAttemptsRefusal)
+                expect(await service.logIn(adaCredentials)).toEqual(tooManyAttemptsRefusal)
                 expect(await service.fetchCurrentPlayer()).toEqual(succeed(undefined))
+            })
+        })
+
+        describe('the end of a block', () => {
+            it.each([
+                [
+                    'a blocked log-in',
+                    async () => {
+                        for (let attempt = 0; attempt < MOST_FAILED_LOG_INS_TO_TRY; attempt++) await service.logIn(wrongPasswordCredentials)
+                        return service.logIn(adaCredentials)
+                    }
+                ],
+                [
+                    'a code asked again right away',
+                    async () => {
+                        await service.requestResetCode({ email: account.email })
+                        return service.requestResetCode({ email: account.email })
+                    }
+                ],
+                [
+                    'a reset blocked by wrong codes',
+                    async () => {
+                        await service.requestResetCode({ email: account.email })
+                        for (let attempt = 0; attempt < MOST_WRONG_CODES_TO_TRY; attempt++) await service.confirmResetCode({ code: WRONG_RESET_CODE })
+                        return service.confirmResetCode({ code: resetCode })
+                    }
+                ]
+            ])('given %s, when the email tries again, then the refusal names a moment in the future', async (_situation, tryAgain) => {
+                const triedAt = Date.now()
+
+                expect(await tryAgain()).toEqual(
+                    fail({
+                        ...failures.tooManyAttempts,
+                        retryAllowedAt: expect.toSatisfy((moment: number) => moment > triedAt)
+                    })
+                )
             })
         })
 
@@ -230,8 +268,8 @@ export function describeAuthServiceContract(adapterName: string, createService: 
             })
 
             it('given a common password written in other letter case, when an account is registered, then it is refused the same way', async () => {
-                const newComerWithCommonPassword = { ...newcomer, password: COMMON_PASSWORD.toUpperCase() }
-                expect(await service.register(newComerWithCommonPassword)).toEqual(fail(failures.passwordTooCommon))
+                const newcomerWithUpperCaseCommonPassword = { ...newcomer, password: COMMON_PASSWORD.toUpperCase() }
+                expect(await service.register(newcomerWithUpperCaseCommonPassword)).toEqual(fail(failures.passwordTooCommon))
             })
         })
 
@@ -253,7 +291,7 @@ export function describeAuthServiceContract(adapterName: string, createService: 
             it('when the same email asks for a code again right away, the request is refused', async () => {
                 await service.requestResetCode({ email: account.email })
 
-                expect(await service.requestResetCode({ email: account.email })).toEqual(fail(failures.tooManyAttempts))
+                expect(await service.requestResetCode({ email: account.email })).toEqual(tooManyAttemptsRefusal)
             })
 
             it('when an unknown email asks again right away, the refusal is the same as for a registered one', async () => {
@@ -263,8 +301,8 @@ export function describeAuthServiceContract(adapterName: string, createService: 
                 const registered = await service.requestResetCode({ email: account.email })
                 const unknown = await service.requestResetCode({ email: UNKNOWN_EMAIL })
 
-                expect(unknown).toEqual(registered)
-                expect(registered).toEqual(fail(failures.tooManyAttempts))
+                expect(unknown).toEqual(tooManyAttemptsRefusal)
+                expect(registered).toEqual(tooManyAttemptsRefusal)
             })
 
             it('when a typo is corrected right away with another email, the request is accepted', async () => {
@@ -302,8 +340,8 @@ export function describeAuthServiceContract(adapterName: string, createService: 
                     answers.push(await service.confirmResetCode({ code: WRONG_RESET_CODE }))
                 }
 
-                expect(answers).toContainEqual(fail(failures.tooManyAttempts))
-                expect(await service.confirmResetCode({ code: resetCode })).toEqual(fail(failures.tooManyAttempts))
+                expect(answers).toContainEqual(tooManyAttemptsRefusal)
+                expect(await service.confirmResetCode({ code: resetCode })).toEqual(tooManyAttemptsRefusal)
             })
 
             it('does not accept a new password before the code is confirmed', async () => {
@@ -330,11 +368,6 @@ export function describeAuthServiceContract(adapterName: string, createService: 
             })
 
             it('given a confirmed reset, when a common password is chosen, then it is refused and the reset can still be finished', async () => {
-                // Prepare: requestResetCode + confirmResetCode with the right code
-                // Act: setNewPassword({ password: COMMON_PASSWORD })
-                // Assert: fail(failures.passwordTooCommon)
-                // Edge case: the refusal must not use up the reset → setNewPassword({ password: NEW_PASSWORD }) → succeed(undefined)
-                // Last check, the password really changed only once: logIn with NEW_PASSWORD → succeed(ada)
                 await service.requestResetCode({ email: account.email })
                 await service.confirmResetCode({ code: resetCode })
                 expect(await service.setNewPassword({ password: COMMON_PASSWORD })).toEqual(fail(failures.passwordTooCommon))

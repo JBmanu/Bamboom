@@ -2,9 +2,8 @@ import { describe, expectTypeOf, it } from 'vitest'
 import type { AuthService, GoogleSignInOutcome, PendingGoogleProfile, Player } from '../../../src/player-identity/api/authService'
 import type { Result } from '../../../src/player-identity/errors/result'
 import type { ValidationFailure } from '../../../src/player-identity/errors/validationFailure'
-import { FormValues } from '../../../src/player-identity/schemas/formSchemas.ts'
-
-// These tests are checked by `npm run type-check`: nothing in them runs, the types are the contract.
+import type { FormValues } from '../../../src/player-identity/schemas/formSchemas.ts'
+import type { TooManyAttempts } from '../../../src/player-identity/errors/failures.ts'
 
 type Method = (...parameters: never[]) => Promise<Result<unknown, unknown>>
 type FailureOf<Called extends Method> = Extract<Awaited<ReturnType<Called>>, { ok: false }>['failure']
@@ -12,8 +11,6 @@ type ValueOf<Called extends Method> = Extract<Awaited<ReturnType<Called>>, { ok:
 /** The codes of the failures of the catalog that a method can end with. */
 type CodesOf<Called extends Method> = Extract<FailureOf<Called>, { code: string }>['code']
 type ValidationOf<Called extends Method> = Extract<FailureOf<Called>, { kind: 'validation' }>
-
-// Written out on purpose: if the port loses one of them, this must say so.
 type ConnectionCodes = 'network-unreachable' | 'request-timeout' | 'server-failure' | 'unexpected-response'
 
 describe('AuthService: what each method answers', () => {
@@ -93,5 +90,15 @@ describe('AuthService: what each method receives', () => {
 
     it('describes a player by username and email', () => {
         expectTypeOf<Player>().toEqualTypeOf<{ readonly username: string; readonly email: string }>()
+    })
+})
+
+describe('AuthService: when the email is blocked', () => {
+    it('given any method that can block, when it refuses with too many attempts, then the refusal carries when to try again', () => {
+        type BlockedRefusalOf<Called extends Method> = Extract<FailureOf<Called>, { code: 'too-many-attempts' }>
+        expectTypeOf<BlockedRefusalOf<AuthService['logIn']>>().toEqualTypeOf<TooManyAttempts>()
+        expectTypeOf<BlockedRefusalOf<AuthService['register']>>().toEqualTypeOf<TooManyAttempts>()
+        expectTypeOf<BlockedRefusalOf<AuthService['requestResetCode']>>().toEqualTypeOf<TooManyAttempts>()
+        expectTypeOf<BlockedRefusalOf<AuthService['confirmResetCode']>>().toEqualTypeOf<TooManyAttempts>()
     })
 })

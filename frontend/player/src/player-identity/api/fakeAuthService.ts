@@ -1,4 +1,4 @@
-import { failures } from '../errors/failures.ts'
+import { failures, tooManyAttemptsUntil } from '../errors/failures.ts'
 import { fail, type Result, succeed } from '../errors/result.ts'
 import { type AuthService, type ConnectionFailure, type GoogleSignInOutcome, googleSignInStatuses, type Player } from './authService.ts'
 
@@ -74,9 +74,10 @@ export function createFakeAuthService({
     const findAccountByEmail = (email: string) => knownAccounts.find((account) => isSameText(account.email, email))
     const isUsernameTaken = (username: string) => knownAccounts.some((account) => isSameText(account.username, username))
     const toPlayer = ({ username, email }: FakeAccount): Player => ({ username, email })
-    const isLogInBlocked = (email: string) => (logInAttemptsByEmail.get(toComparable(email))?.lockedUntil ?? 0) > Date.now()
-    const isResetBlocked = ({ wrongCodes, requestedAt }: ResetAttempts) =>
-        wrongCodes >= maxWrongResetCodes && Date.now() - requestedAt <= resetCodeLifetimeMs
+    const logInLockedUntil = (email: string) => logInAttemptsByEmail.get(toComparable(email))?.lockedUntil ?? 0
+    const resetCodeExpiresAt = ({ requestedAt }: ResetAttempts) => requestedAt + resetCodeLifetimeMs
+    const nextCodeRequestAllowedAt = (attempts: ResetAttempts) =>
+        Math.max(attempts.requestedAt + resetCodeResendWaitMs, attempts.wrongCodes >= maxWrongResetCodes ? resetCodeExpiresAt(attempts) : 0)
     const isCommonPassword = (password: string) => COMMON_PASSWORDS.has(toComparable(password))
 
     function recordFailedLogIn(email: string) {
@@ -90,7 +91,6 @@ export function createFakeAuthService({
         logInAttemptsByEmail.set(comparableEmail, attempts)
     }
 
-    // NoInfer: the failures a method can return come from the port, not from the first `fail(...)` found in the body.
     async function answer<Value, Reason>(produceAnswer: () => Result<Value, NoInfer<Reason>>): Promise<Result<Value, Reason | ConnectionFailure>> {
         if (latencyMs > 0) await new Promise((resolve) => setTimeout(resolve, latencyMs))
         if (nextCallFailure) {
@@ -110,10 +110,9 @@ export function createFakeAuthService({
 
         logIn: ({ email, password }) =>
             answer(() => {
-                // Before the credentials: during the lockout even the right password is refused, or the guessing would go on.
-                if (isLogInBlocked(email)) return fail(failures.tooManyAttempts)
+                const lockedUntil = logInLockedUntil(email)
+                if (Date.now() < lockedUntil) return fail(tooManyAttemptsUntil(lockedUntil))
                 const account = findAccountByEmail(email)
-                // The same failure for an unknown email and a wrong password: the answer must not tell which one it was.
                 if (!account || account.password === undefined || account.password !== password) {
                     recordFailedLogIn(email) // unknown emails count too, or the lockout would tell which emails exist
                     return fail(failures.invalidCredentials)
@@ -142,12 +141,10 @@ export function createFakeAuthService({
 
         requestResetCode: ({ email }) =>
             answer(() => {
-                // Keyed by the email as typed, registered or not: an unknown email must wait and get blocked exactly like a known one.
                 const typedEmail = toComparable(email)
                 const previousAttempts = resetAttemptsByEmail.get(typedEmail)
-                const mustWait = previousAttempts !== undefined && Date.now() - previousAttempts.requestedAt < resetCodeResendWaitMs
-                // A refusal changes nothing: the reset already in progress keeps working and the wait does not restart.
-                if (previousAttempts && (mustWait || isResetBlocked(previousAttempts))) return fail(failures.tooManyAttempts)
+                const retryAllowedAt = previousAttempts ? nextCodeRequestAllowedAt(previousAttempts) : 0
+                if (Date.now() < retryAllowedAt) return fail(tooManyAttemptsUntil(retryAllowedAt))
 
                 const attempts = { requestedAt: Date.now(), wrongCodes: 0 }
                 resetAttemptsByEmail.set(typedEmail, attempts)
@@ -159,8 +156,8 @@ export function createFakeAuthService({
             answer(() => {
                 if (!pendingReset) return fail(failures.resetCodeInvalid)
                 const { attempts } = pendingReset
-                if (attempts.wrongCodes >= maxWrongResetCodes) return fail(failures.tooManyAttempts)
-                if (Date.now() - attempts.requestedAt > resetCodeLifetimeMs) return fail(failures.resetCodeExpired)
+                if (Date.now() >= resetCodeExpiresAt(attempts)) return fail(failures.resetCodeExpired)
+                if (attempts.wrongCodes >= maxWrongResetCodes) return fail(tooManyAttemptsUntil(resetCodeExpiresAt(attempts)))
                 if (findAccountByEmail(pendingReset.email) === undefined || code !== resetCode) {
                     attempts.wrongCodes += 1
                     return fail(failures.resetCodeInvalid)
@@ -200,7 +197,10 @@ export function createFakeAuthService({
                 const knownAccount = findAccountByEmail(googleEmail)
                 if (knownAccount) {
                     signedInPlayer = toPlayer(knownAccount)
-                    return succeed<GoogleSignInOutcome>({ status: googleSignInStatuses.signedIn, player: signedInPlayer })
+                    return succeed<GoogleSignInOutcome>({
+                        status: googleSignInStatuses.signedIn,
+                        player: signedInPlayer
+                    })
                 }
                 pendingGoogleEmail = googleEmail
                 return succeed<GoogleSignInOutcome>({ status: googleSignInStatuses.profileToComplete })

@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createFakeAuthService } from '../../../src/player-identity/api/fakeAuthService'
-import { failures } from '../../../src/player-identity/errors/failures'
+import { failures, tooManyAttemptsUntil } from '../../../src/player-identity/errors/failures'
 import { fail, succeed } from '../../../src/player-identity/errors/result'
 import { contractFixtures, describeAuthServiceContract } from './authServiceContract'
 import { googleSignInStatuses } from '../../../src/player-identity/api/authService'
+import fc from 'fast-check'
 
 const WRONG_RESET_CODE = '000000'
 const anotherEmail = 'grace@example.com'
@@ -107,10 +108,11 @@ describe('fake adapter: what only the fake does', () => {
     it('when the resend wait is over, a new code request is accepted', async () => {
         vi.useFakeTimers()
         const service = createFakeAuthService({ accounts: [account], resetCodeResendWaitMs: 1_000 })
+        const requestedAt = Date.now()
         await service.requestResetCode({ email: account.email })
 
         await vi.advanceTimersByTimeAsync(999)
-        expect(await service.requestResetCode({ email: account.email })).toEqual(fail(failures.tooManyAttempts))
+        expect(await service.requestResetCode({ email: account.email })).toEqual(fail(tooManyAttemptsUntil(requestedAt + 1_000)))
         await vi.advanceTimersByTimeAsync(1)
         expect(await service.requestResetCode({ email: account.email })).toEqual(succeed(undefined))
     })
@@ -124,16 +126,17 @@ describe('fake adapter: what only the fake does', () => {
             resetCodeResendWaitMs: 1_000,
             resetCodeLifetimeMs: 10_000
         })
+        const requestedAt = Date.now()
         await service.requestResetCode({ email: account.email })
-        await service.confirmResetCode({ code: WRONG_RESET_CODE }) // the only wrong code allowed: the reset is now blocked
+        await service.confirmResetCode({ code: WRONG_RESET_CODE })
 
         await vi.advanceTimersByTimeAsync(1_001)
-        expect(await service.requestResetCode({ email: account.email })).toEqual(fail(failures.tooManyAttempts))
-        await vi.advanceTimersByTimeAsync(8_999)
-        expect(await service.requestResetCode({ email: account.email })).toEqual(fail(failures.tooManyAttempts))
+        expect(await service.requestResetCode({ email: account.email })).toEqual(fail(tooManyAttemptsUntil(requestedAt + 10_000)))
+        await vi.advanceTimersByTimeAsync(8_998)
+        expect(await service.requestResetCode({ email: account.email })).toEqual(fail(tooManyAttemptsUntil(requestedAt + 10_000)))
         await vi.advanceTimersByTimeAsync(1)
         expect(await service.requestResetCode({ email: account.email })).toEqual(succeed(undefined))
-        expect(await service.confirmResetCode({ code: resetCode })).toEqual(succeed(undefined)) // a fresh reset, fresh count
+        expect(await service.confirmResetCode({ code: resetCode })).toEqual(succeed(undefined))
     })
 
     it('when a reset is blocked, asking for another email in between does not free it', async () => {
@@ -144,13 +147,14 @@ describe('fake adapter: what only the fake does', () => {
             resetCodeResendWaitMs: 1_000,
             resetCodeLifetimeMs: 10_000
         })
+        const requestedAt = Date.now()
         await service.requestResetCode({ email: account.email })
         await service.confirmResetCode({ code: WRONG_RESET_CODE })
 
         expect(await service.requestResetCode({ email: anotherEmail })).toEqual(succeed(undefined))
         await vi.advanceTimersByTimeAsync(1_001)
 
-        expect(await service.requestResetCode({ email: account.email })).toEqual(fail(failures.tooManyAttempts))
+        expect(await service.requestResetCode({ email: account.email })).toEqual(fail(tooManyAttemptsUntil(requestedAt + 10_000)))
     })
 
     it('when the Google window is closed, the trip ends cancelled and the next trip works', async () => {
@@ -185,22 +189,24 @@ describe('fake adapter: what only the fake does', () => {
     })
 
     it('blocks the log-in once the failed attempts reach the limit it was given', async () => {
+        vi.useFakeTimers()
         const maxFailedLogIns = 3
-        const service = createFakeAuthService({ accounts: [account], maxFailedLogIns })
+        const service = createFakeAuthService({ accounts: [account], maxFailedLogIns, logInLockoutMs: 1_000 })
         for (let attempt = 0; attempt < maxFailedLogIns; attempt++) {
             expect(await service.logIn(wrongPasswordCredentials)).toEqual(fail(failures.invalidCredentials))
         }
 
-        expect(await service.logIn(adaCredentials)).toEqual(fail(failures.tooManyAttempts))
+        expect(await service.logIn(adaCredentials)).toEqual(fail(tooManyAttemptsUntil(Date.now() + 1_000)))
     })
 
     it('lets the person log in again once the lockout is over', async () => {
         vi.useFakeTimers()
         const service = createFakeAuthService({ accounts: [account], maxFailedLogIns: 1, logInLockoutMs: 1_000 })
+        const lockedAt = Date.now()
 
         expect(await service.logIn(wrongPasswordCredentials)).toEqual(fail(failures.invalidCredentials))
         await vi.advanceTimersByTimeAsync(999)
-        expect(await service.logIn(adaCredentials)).toEqual(fail(failures.tooManyAttempts))
+        expect(await service.logIn(adaCredentials)).toEqual(fail(tooManyAttemptsUntil(lockedAt + 1_000)))
         await vi.advanceTimersByTimeAsync(1)
         expect(await service.logIn(adaCredentials)).toEqual(succeed(ada))
     })
@@ -211,7 +217,7 @@ describe('fake adapter: what only the fake does', () => {
         await service.logIn(adaCredentials)
         await service.logOut()
 
-        await service.logIn(wrongPasswordCredentials) // the second failure in total, but the first since the success
+        await service.logIn(wrongPasswordCredentials)
 
         expect(await service.logIn(adaCredentials)).toEqual(succeed(ada))
     })
@@ -234,5 +240,62 @@ describe('fake adapter: what only the fake does', () => {
 
         expect(await service.logIn(wrongPasswordCredentials)).toEqual(fail(failures.networkUnreachable))
         expect(await service.logIn(adaCredentials)).toEqual(succeed(ada))
+    })
+
+    it('given a blocked log-in, when the email tries again at any moment of the lockout, then the refusal names the same future end', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] })
+        const lockoutMs = 60_000
+        await fc.assert(
+            fc.asyncProperty(fc.integer({ min: 0, max: lockoutMs - 1 }), async (elapsedMs) => {
+                const service = createFakeAuthService({
+                    accounts: [account],
+                    maxFailedLogIns: 1,
+                    logInLockoutMs: lockoutMs
+                })
+                const lockedAt = Date.now()
+                await service.logIn(wrongPasswordCredentials)
+                vi.setSystemTime(lockedAt + elapsedMs)
+                const answer = await service.logIn(adaCredentials)
+
+                expect(answer).toEqual(fail(tooManyAttemptsUntil(lockedAt + lockoutMs)))
+            })
+        )
+    })
+
+    it('given a reset blocked by wrong codes, when the email asks again at any moment of the block, then the refusal names the end of the code', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] })
+        const lifetimeMs = 10_000
+        await fc.assert(
+            fc.asyncProperty(fc.integer({ min: 0, max: lifetimeMs - 1 }), async (elapsedMs) => {
+                const service = createFakeAuthService({
+                    accounts: [account],
+                    resetCode,
+                    maxWrongResetCodes: 1,
+                    resetCodeResendWaitMs: 1_000,
+                    resetCodeLifetimeMs: lifetimeMs
+                })
+                const requestedAt = Date.now()
+                await service.requestResetCode({ email: account.email })
+                await service.confirmResetCode({ code: WRONG_RESET_CODE })
+                vi.setSystemTime(requestedAt + elapsedMs)
+                const answer = await service.requestResetCode({ email: account.email })
+                expect(answer).toEqual(fail(tooManyAttemptsUntil(requestedAt + lifetimeMs)))
+            })
+        )
+    })
+
+    it('given a reset blocked by wrong codes, when its code has expired, then the right code is refused as expired', async () => {
+        vi.useFakeTimers()
+        const service = createFakeAuthService({
+            accounts: [account],
+            resetCode,
+            maxWrongResetCodes: 1,
+            resetCodeLifetimeMs: 1_000
+        })
+        await service.requestResetCode({ email: account.email })
+        await service.confirmResetCode({ code: WRONG_RESET_CODE })
+        await vi.advanceTimersByTimeAsync(1_000)
+
+        expect(await service.confirmResetCode({ code: resetCode })).toEqual(fail(failures.resetCodeExpired))
     })
 })

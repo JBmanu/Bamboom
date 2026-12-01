@@ -45,3 +45,9 @@ export const failures = Object.fromEntries(
 
 /** One failure, or only some of them: `Failure<'invalidCredentials' | 'networkUnreachable'>`. */
 export type Failure<Name extends FailureName = FailureName> = (typeof failures)[Name]
+
+/** "Too many attempts" with the moment the same email may try again, in milliseconds since 1970: the screen counts down to it. */
+export type TooManyAttempts = Failure<'tooManyAttempts'> & { readonly retryAllowedAt: number }
+
+/** The refusal of a blocked email, with the moment its block ends. */
+export const tooManyAttemptsUntil = (retryAllowedAt: number): TooManyAttempts => ({ ...failures.tooManyAttempts, retryAllowedAt })

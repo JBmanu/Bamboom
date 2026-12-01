@@ -1,4 +1,4 @@
-import { failures } from '../errors/failures'
+import { failures, type TooManyAttempts } from '../errors/failures'
 import type { Result } from '../errors/result'
 import type { ValidationFailure } from '../errors/validationFailure'
 import type { FormValues } from '../schemas/formSchemas'
@@ -37,9 +37,7 @@ export interface AuthService {
     fetchCurrentPlayer(): Promise<Result<Player | undefined, ConnectionFailure>>
 
     /** Credentials are never told apart: a wrong email and a wrong password end with the same failure. */
-    logIn(
-        input: FormValues['logIn']
-    ): Promise<Result<Player, typeof failures.invalidCredentials | typeof failures.tooManyAttempts | ConnectionFailure>>
+    logIn(input: FormValues['logIn']): Promise<Result<Player, typeof failures.invalidCredentials | TooManyAttempts | ConnectionFailure>>
 
     /** Registering also signs the person in. */
     register(
@@ -50,7 +48,7 @@ export interface AuthService {
             | typeof failures.emailAlreadyRegistered
             | typeof failures.usernameAlreadyTaken
             | typeof failures.passwordTooCommon
-            | typeof failures.tooManyAttempts
+            | TooManyAttempts
             | ValidationFailure<'username' | 'email' | 'password'>
             | ConnectionFailure
         >
@@ -59,14 +57,12 @@ export interface AuthService {
     logOut(): Promise<Result<void, ConnectionFailure>>
 
     /** Always answers the same, whether the email is registered or not. */
-    requestResetCode(input: FormValues['codeRequest']): Promise<Result<void, typeof failures.tooManyAttempts | ConnectionFailure>>
+    requestResetCode(input: FormValues['codeRequest']): Promise<Result<void, TooManyAttempts | ConnectionFailure>>
 
     /** The server remembers which reset is pending: the screen sends the code only. */
     confirmResetCode(
         input: FormValues['codeConfirmation']
-    ): Promise<
-        Result<void, typeof failures.resetCodeInvalid | typeof failures.resetCodeExpired | typeof failures.tooManyAttempts | ConnectionFailure>
-    >
+    ): Promise<Result<void, typeof failures.resetCodeInvalid | typeof failures.resetCodeExpired | TooManyAttempts | ConnectionFailure>>
 
     /** Only accepted for a short time after the code was confirmed: later, the person must start the reset again. */
     setNewPassword(
