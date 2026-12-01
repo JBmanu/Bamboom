@@ -17,6 +17,8 @@ components:
           description: Another account already uses this email, whatever its letter case.
         - const: username-already-taken
           description: Another account already uses this username, whatever its letter case.
+        - const: password-too-common
+          description: The password is on a list of common or breached passwords, or contains the username or the name of the service.
         - const: reset-code-invalid
           description: The password reset code is wrong, or no reset was requested.
         - const: reset-code-expired

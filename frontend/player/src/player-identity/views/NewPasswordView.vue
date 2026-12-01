@@ -23,9 +23,6 @@ const router = useRouter()
 const authService = useAuthService()
 const resetFlow = useResetFlowStore()
 const isPasswordUpdatedShown = ref(false)
-
-// Read once, on purpose: the email of the reset is a personal input for the strength meter, and the flow is
-// cleared when the password is saved. Following the store would empty the input and make the meter re-evaluate.
 const personalInputs = shallowRef<readonly string[]>([resetFlow.email])
 
 const newPasswordFormElement = useTemplateRef('newPasswordFormElement')
@@ -34,6 +31,9 @@ const { form, serverFailure, isSubmitting, isFieldValueValid, submitUnlessWaitin
     schema: formSchemas.passwordReset,
     defaultValues: { password: '' },
     formElement: newPasswordFormElement,
+    fieldOfFailure: {
+        [failures.passwordTooCommon.code]: 'password'
+    },
     submitValidValues: async (newPassword) => {
         const answer = await authService.setNewPassword(newPassword)
         if (!answer.ok) return answer.failure
@@ -58,7 +58,6 @@ function startAgain() {
     router.replace(FORGOT_PASSWORD_PATH)
 }
 
-// The person arrives here from another page, with one thing left to do.
 onMounted(() => focusField('password'))
 </script>
 

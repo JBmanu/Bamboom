@@ -21,6 +21,7 @@ const failureDefinitions = {
     invalidCredentials: domain('invalid-credentials', TREATMENT.banner),
     emailAlreadyRegistered: domain('email-already-registered', TREATMENT.field),
     usernameAlreadyTaken: domain('username-already-taken', TREATMENT.field),
+    passwordTooCommon: domain('password-too-common', TREATMENT.field),
     resetCodeInvalid: domain('reset-code-invalid', TREATMENT.field),
     resetCodeExpired: domain('reset-code-expired', TREATMENT.banner),
     tooManyAttempts: domain('too-many-attempts', TREATMENT.banner),

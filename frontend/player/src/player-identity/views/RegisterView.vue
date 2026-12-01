@@ -32,7 +32,8 @@ const { form, serverFailure, isSubmitting, isFieldValueValid, submitUnlessWaitin
     formElement: registerFormElement,
     fieldOfFailure: {
         [failures.emailAlreadyRegistered.code]: 'email',
-        [failures.usernameAlreadyTaken.code]: 'username'
+        [failures.usernameAlreadyTaken.code]: 'username',
+        [failures.passwordTooCommon.code]: 'password'
     },
     submitValidValues: async (newAccount) => {
         const answer = await authService.register(newAccount)

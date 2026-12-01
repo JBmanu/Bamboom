@@ -8,7 +8,7 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /** @description The stable code of every failure the service can answer with. */
-        ErrorCode: "invalid-credentials" | "email-already-registered" | "username-already-taken" | "reset-code-invalid" | "reset-code-expired" | "reset-not-confirmed" | "reset-proof-expired" | "google-sign-in-cancelled" | "too-many-attempts" | "session-expired" | "server-failure";
+        ErrorCode: "invalid-credentials" | "email-already-registered" | "username-already-taken" | "password-too-common" | "reset-code-invalid" | "reset-code-expired" | "reset-not-confirmed" | "reset-proof-expired" | "google-sign-in-cancelled" | "too-many-attempts" | "session-expired" | "server-failure";
         /** @description An RFC 9457 Problem Details document with the stable code of the failure. */
         Problem: {
             /**

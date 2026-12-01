@@ -3,6 +3,7 @@ export const failures = {
     invalidCredentials: { code: 'invalid-credentials' },
     emailAlreadyRegistered: { code: 'email-already-registered' },
     usernameAlreadyTaken: { code: 'username-already-taken' },
+    passwordTooCommon: { code: 'password-too-common' },
     resetCodeInvalid: { code: 'reset-code-invalid' },
     resetCodeExpired: { code: 'reset-code-expired' },
     resetNotConfirmed: { code: 'reset-not-confirmed' },

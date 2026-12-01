@@ -240,7 +240,6 @@ describe('RegisterView: while waiting for the server', () => {
 
 describe('RegisterView: a refused registration', () => {
     it.each([
-        // Vitest fills the %s placeholders in order, so the message must come before the object
         ['an email already registered', 'Email', 'This email is already registered.', { username: 'someone-else', email: newAccount.email }],
         ['a nickname already taken', 'Nickname', 'This nickname is already taken.', { username: newAccount.username, email: 'someone@example.com' }]
     ])('given %s, when the form is submitted, then %s shows "%s"', async (_situation, fieldText, message, other) => {
@@ -250,5 +249,12 @@ describe('RegisterView: a refused registration', () => {
 
         await registerThroughTheForm(container, newAccount)
         expect(readFieldError(findFieldByLabel(container, fieldText))).toBe(message)
+    })
+
+    it('given a common password, when the form is submitted, then the password field says it is too easy to guess', async () => {
+        const { container } = await mountPlayer(REGISTER_PATH, { authService: createFakeAuthService() })
+        await registerThroughTheForm(container, { ...newAccount, password: 'password' })
+
+        expect(readFieldError(findFieldByLabel(container, 'Password'))).toBe('This password is too easy to guess. Choose a less common one.')
     })
 })

@@ -85,6 +85,7 @@ export default {
         invalidCredentials: 'Email o password non corrette.',
         emailAlreadyRegistered: 'Questa email è già registrata.',
         usernameAlreadyTaken: 'Questo nickname è già in uso.',
+        passwordTooCommon: 'Questa password è troppo facile da indovinare. Scegline una meno comune.',
         resetCodeInvalid: 'Il codice non è corretto.',
         resetCodeExpired: 'Il codice è scaduto. Richiedine uno nuovo.',
         tooManyAttempts: 'Troppi tentativi. Riprova tra qualche minuto.',

@@ -31,7 +31,7 @@ describe('AuthService: what each method answers', () => {
     it('register can be refused for a taken email or username, or by the server validation', () => {
         expectTypeOf<ValueOf<AuthService['register']>>().toEqualTypeOf<Player>()
         expectTypeOf<CodesOf<AuthService['register']>>().toEqualTypeOf<
-            'email-already-registered' | 'username-already-taken' | 'too-many-attempts' | ConnectionCodes
+            'email-already-registered' | 'username-already-taken' | 'password-too-common' | 'too-many-attempts' | ConnectionCodes
         >()
         expectTypeOf<ValidationOf<AuthService['register']>>().toEqualTypeOf<ValidationFailure<'username' | 'email' | 'password'>>()
     })
@@ -52,7 +52,9 @@ describe('AuthService: what each method answers', () => {
     })
 
     it('setNewPassword needs the code to be confirmed, and recently', () => {
-        expectTypeOf<CodesOf<AuthService['setNewPassword']>>().toEqualTypeOf<'reset-not-confirmed' | 'reset-proof-expired' | ConnectionCodes>()
+        expectTypeOf<CodesOf<AuthService['setNewPassword']>>().toEqualTypeOf<
+            'password-too-common' | 'reset-not-confirmed' | 'reset-proof-expired' | ConnectionCodes
+        >()
 
         expectTypeOf<ValidationOf<AuthService['setNewPassword']>>().toEqualTypeOf<ValidationFailure<'password'>>()
     })

@@ -49,6 +49,7 @@ export interface AuthService {
             Player,
             | typeof failures.emailAlreadyRegistered
             | typeof failures.usernameAlreadyTaken
+            | typeof failures.passwordTooCommon
             | typeof failures.tooManyAttempts
             | ValidationFailure<'username' | 'email' | 'password'>
             | ConnectionFailure
@@ -71,7 +72,14 @@ export interface AuthService {
     setNewPassword(
         input: NewPasswordInput
     ): Promise<
-        Result<void, typeof failures.resetNotConfirmed | typeof failures.resetProofExpired | ValidationFailure<'password'> | ConnectionFailure>
+        Result<
+            void,
+            | typeof failures.passwordTooCommon
+            | typeof failures.resetNotConfirmed
+            | typeof failures.resetProofExpired
+            | ValidationFailure<'password'>
+            | ConnectionFailure
+        >
     >
 
     /**

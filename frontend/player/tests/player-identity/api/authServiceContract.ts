@@ -3,6 +3,8 @@ import { type AuthService, googleSignInStatuses } from '../../../src/player-iden
 import { failures } from '../../../src/player-identity/errors/failures.ts'
 import { fail, succeed } from '../../../src/player-identity/errors/result.ts'
 
+const COMMON_PASSWORD = 'password'
+
 export type ContractFixtures = {
     /** An account that exists before the test starts. */
     readonly account: { readonly username: string; readonly email: string; readonly password: string }
@@ -145,6 +147,7 @@ export function describeAuthServiceContract(adapterName: string, createService: 
                 email: newcomer.email.toUpperCase(),
                 password: newcomer.password
             }
+            const newcomerWithCommonPassword = { ...newcomer, password: COMMON_PASSWORD }
 
             it('creates the account and signs the person in', async () => {
                 expect(await service.register(newcomer)).toEqual(
@@ -218,6 +221,17 @@ export function describeAuthServiceContract(adapterName: string, createService: 
                 await service.register(newcomerWithCapitals) // GRACE, stored as typed
                 expect(await service.register({ ...newcomer, email: 'other@example.com' })) // grace, free email
                     .toEqual(fail(failures.usernameAlreadyTaken))
+            })
+
+            it('given a common password, when an account is registered, then it is refused and no account is created', async () => {
+                expect(await service.register(newcomerWithCommonPassword)).toEqual(fail(failures.passwordTooCommon))
+                expect(await service.fetchCurrentPlayer()).toEqual(succeed(undefined))
+                expect(await service.logIn(newcomerWithCommonPassword)).toEqual(fail(failures.invalidCredentials))
+            })
+
+            it('given a common password written in other letter case, when an account is registered, then it is refused the same way', async () => {
+                const newComerWithCommonPassword = { ...newcomer, password: COMMON_PASSWORD.toUpperCase() }
+                expect(await service.register(newComerWithCommonPassword)).toEqual(fail(failures.passwordTooCommon))
             })
         })
 
@@ -313,6 +327,19 @@ export function describeAuthServiceContract(adapterName: string, createService: 
                 await service.setNewPassword({ password: NEW_PASSWORD })
 
                 expect(await service.setNewPassword({ password: OTHER_NEW_PASSWORD })).toEqual(fail(failures.resetNotConfirmed))
+            })
+
+            it('given a confirmed reset, when a common password is chosen, then it is refused and the reset can still be finished', async () => {
+                // Prepare: requestResetCode + confirmResetCode with the right code
+                // Act: setNewPassword({ password: COMMON_PASSWORD })
+                // Assert: fail(failures.passwordTooCommon)
+                // Edge case: the refusal must not use up the reset → setNewPassword({ password: NEW_PASSWORD }) → succeed(undefined)
+                // Last check, the password really changed only once: logIn with NEW_PASSWORD → succeed(ada)
+                await service.requestResetCode({ email: account.email })
+                await service.confirmResetCode({ code: resetCode })
+                expect(await service.setNewPassword({ password: COMMON_PASSWORD })).toEqual(fail(failures.passwordTooCommon))
+                expect(await service.setNewPassword({ password: NEW_PASSWORD })).toEqual(succeed(undefined))
+                expect(await service.logIn({ email: account.email, password: NEW_PASSWORD })).toEqual(succeed(ada))
             })
         })
 
