@@ -40,7 +40,6 @@ const failureMessagesPath = 'playerIdentity.failures.'
 /** The ready-made failures: `failures.invalidCredentials`, to return, compare and test with, never rebuilt by hand. */
 export const failures = Object.fromEntries(
     Object.entries(failureDefinitions).map(([name, definition]) => [name, { ...definition, messageKey: failureMessagesPath + name }])
-    // TypeScript sees the entries as plain pairs: the cast gives back the exact type of each failure.
 ) as { [Name in FailureName]: (typeof failureDefinitions)[Name] & { readonly messageKey: string } }
 
 /** One failure, or only some of them: `Failure<'invalidCredentials' | 'networkUnreachable'>`. */

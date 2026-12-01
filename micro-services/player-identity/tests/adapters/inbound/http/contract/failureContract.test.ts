@@ -1,0 +1,18 @@
+import { describe, expectTypeOf, it } from 'vitest'
+import type { components } from '../../../../../src/adapters/inbound/http/contract/identityApiContract.ts'
+import type { Failure } from '../../../../../src/domain/shared/failures.ts'
+
+type ContractErrorCode = components['schemas']['ErrorCode']
+type DomainCode = Failure['code']
+type AdapterOnlyCode = 'session-expired' | 'server-failure'
+
+describe('the domain failures against the identity contract', () => {
+    it('given the contract without the adapter-only codes, when it is compared with the domain failures, then both have the same codes', () => {
+        expectTypeOf<Exclude<ContractErrorCode, AdapterOnlyCode>>().toEqualTypeOf<DomainCode>()
+    })
+
+    it('given the adapter-only codes, when they are looked up, then they are in the contract and never in the domain', () => {
+        expectTypeOf<AdapterOnlyCode>().toExtend<ContractErrorCode>()
+        expectTypeOf<Extract<AdapterOnlyCode, DomainCode>>().toBeNever()
+    })
+})
