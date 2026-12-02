@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/JBmanu/Bamboom/compare/player-identity-v0.3.0...player-identity-v0.4.0) (2026-12-02)
+
+
+### Features
+
+* add the shared error contract and server-given waits ([#191](https://github.com/JBmanu/Bamboom/issues/191)) ([5db5cff](https://github.com/JBmanu/Bamboom/commit/5db5cff9203ea1fff882375cdbf7d7cfc427751d))
+
 ## [0.3.0](https://github.com/JBmanu/Bamboom/compare/player-identity-v0.2.3...player-identity-v0.3.0) (2026-11-17)
 
 
