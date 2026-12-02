@@ -16,7 +16,7 @@ RUN npm install --omit=dev
 
 # -- STAGE 3: runtime --
 FROM node:26-alpine AS runtime
-# npm is only a build tool and bundles its own undici, which keeps showing up in scans
+RUN apk upgrade --no-cache
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
     && addgroup -S appgroup && adduser -S appuser -G appgroup
 
