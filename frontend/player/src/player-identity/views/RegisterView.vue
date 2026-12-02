@@ -8,7 +8,7 @@ import UserIcon from '~icons/ph/user-fill'
 import BambooIcon from '~icons/withicons/bamboo-solid'
 import { useSchemaForm } from '../forms/useSchemaForm.ts'
 import { formSchemas } from '../schemas/formSchemas.ts'
-import { failures } from '../errors/failures.ts'
+import { failures, isTooManyAttempts } from '../errors/failures.ts'
 import { LOGIN_PATH, REGISTER_PATH } from '../routePaths.ts'
 import { computed, useTemplateRef } from 'vue'
 import { useAuthService } from '../useAuthService.ts'
@@ -18,6 +18,7 @@ import AuthAlternativeLink from '../components/AuthAlternativeLink.vue'
 import { usePasswordStrength } from '../forms/usePasswordStrength.ts'
 import { preloadPasswordStrength } from '../schemas/assessPasswordStrength.ts'
 import GoogleSignInSection from '../components/GoogleSignInSection.vue'
+import RetryCountdown from '../components/RetryCountdown.vue'
 
 const authService = useAuthService()
 const session = useSessionStore()
@@ -32,7 +33,8 @@ const { form, serverFailure, isSubmitting, isFieldValueValid, submitUnlessWaitin
     formElement: registerFormElement,
     fieldOfFailure: {
         [failures.emailAlreadyRegistered.code]: 'email',
-        [failures.usernameAlreadyTaken.code]: 'username'
+        [failures.usernameAlreadyTaken.code]: 'username',
+        [failures.passwordTooCommon.code]: 'password'
     },
     submitValidValues: async (newAccount) => {
         const answer = await authService.register(newAccount)
@@ -67,6 +69,7 @@ const { strength } = usePasswordStrength(password, personalInputs)
 
         <VCollapseTransition v-slot="{ content: shownFailure }" :content="serverFailure">
             <VBanner variant="error">{{ t(shownFailure.messageKey) }}</VBanner>
+            <RetryCountdown v-if="isTooManyAttempts(shownFailure)" :retry-allowed-at="shownFailure.retryAllowedAt" />
         </VCollapseTransition>
 
         <form ref="registerFormElement" novalidate class="auth-form" @submit.prevent="submitUnlessWaiting">

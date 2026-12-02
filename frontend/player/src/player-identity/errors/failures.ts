@@ -21,6 +21,7 @@ const failureDefinitions = {
     invalidCredentials: domain('invalid-credentials', TREATMENT.banner),
     emailAlreadyRegistered: domain('email-already-registered', TREATMENT.field),
     usernameAlreadyTaken: domain('username-already-taken', TREATMENT.field),
+    passwordTooCommon: domain('password-too-common', TREATMENT.field),
     resetCodeInvalid: domain('reset-code-invalid', TREATMENT.field),
     resetCodeExpired: domain('reset-code-expired', TREATMENT.banner),
     tooManyAttempts: domain('too-many-attempts', TREATMENT.banner),
@@ -40,8 +41,17 @@ const failureMessagesPath = 'playerIdentity.failures.'
 /** The ready-made failures: `failures.invalidCredentials`, to return, compare and test with, never rebuilt by hand. */
 export const failures = Object.fromEntries(
     Object.entries(failureDefinitions).map(([name, definition]) => [name, { ...definition, messageKey: failureMessagesPath + name }])
-    // TypeScript sees the entries as plain pairs: the cast gives back the exact type of each failure.
 ) as { [Name in FailureName]: (typeof failureDefinitions)[Name] & { readonly messageKey: string } }
 
 /** One failure, or only some of them: `Failure<'invalidCredentials' | 'networkUnreachable'>`. */
 export type Failure<Name extends FailureName = FailureName> = (typeof failures)[Name]
+
+/** "Too many attempts" with the moment the same email may try again, in milliseconds since 1970: the screen counts down to it. */
+export type TooManyAttempts = Failure<'tooManyAttempts'> & { readonly retryAllowedAt: number }
+
+/** The refusal of a blocked email, with the moment its block ends. */
+export const tooManyAttemptsUntil = (retryAllowedAt: number): TooManyAttempts => ({ ...failures.tooManyAttempts, retryAllowedAt })
+
+/** Whether a failure is "too many attempts", and so carries the moment to try again. */
+export const isTooManyAttempts = (failure: Failure): failure is TooManyAttempts =>
+    failure.code === failures.tooManyAttempts.code && 'retryAllowedAt' in failure

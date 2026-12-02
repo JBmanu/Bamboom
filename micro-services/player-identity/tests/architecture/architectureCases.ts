@@ -1,0 +1,78 @@
+import { posix } from 'node:path'
+
+const RULE = {
+    CIRCULAR: 'no-circular',
+    DOMAIN_ALONE: 'domain-depends-only-on-itself',
+    APPLICATION_INWARD: 'application-depends-only-on-itself-and-domain',
+    ADAPTERS_APART: 'adapters-do-not-know-each-other',
+    ROOT_UNTOUCHED: 'nothing-imports-the-composition-root',
+} as const
+
+const ACCOUNT = 'src/domain/account/account.ts'
+const ACCOUNT_REPOSITORY = 'src/domain/account/accountRepository.ts'
+const RESULT = 'src/domain/shared/result.ts'
+const CLOCK_PORT = 'src/application/ports/outbound/clock.ts'
+const LOG_IN_PORT = 'src/application/ports/inbound/logIn.ts'
+const LOG_IN_USE_CASE = 'src/application/use-cases/logIn.ts'
+const HTTP_SERVER = 'src/adapters/inbound/http/server.ts'
+const HTTP_ROUTES = 'src/adapters/inbound/http/routes.ts'
+const MONGODB_ACCOUNTS = 'src/adapters/outbound/mongodb/mongodbAccountRepository.ts'
+const COMPOSITION_ROOT = 'src/main.ts'
+
+/** A fixture project: each file lists what it imports (a project file, a package, or a project file used only as a type). */
+type Import = string | { typeOnly: string }
+export type Graph = Record<string, Import[]>
+type Accepted = { name: string; graph: Graph }
+type Flagged = Accepted & { broken: string[] }
+
+const typeOnly = (target: string): Import => ({ typeOnly: target })
+const isProjectFile = (target: string) => /^src\/.+\.ts$/.test(target)
+const targetOf = (dependency: Import) => (typeof dependency === 'string' ? dependency : dependency.typeOnly)
+
+/** Most cases only say who imports whom: a project file that is imported but not described becomes an empty file. */
+function withEmptyFilesForImportedOnes(graph: Graph): Graph {
+    const imported = Object.values(graph).flat().map(targetOf).filter(isProjectFile)
+    return { ...Object.fromEntries(imported.map((file) => [file, []])), ...graph }
+}
+
+const accept = (name: string, graph: Graph): Accepted => ({ name, graph: withEmptyFilesForImportedOnes(graph) })
+const flag = (name: string, broken: string[], graph: Graph): Flagged => ({ name, graph: withEmptyFilesForImportedOnes(graph), broken })
+
+/** Writes `target` the way `file` would: relative for project files, as is for packages. */
+function specifierFrom(file: string, target: string) {
+    if (!isProjectFile(target)) return target
+    const path = posix.relative(posix.dirname(file), target)
+    return path.startsWith('.') ? path : `./${path}`
+}
+
+/** The TypeScript source of one fixture file, written from the list of things it imports. */
+export function sourceOf(file: string, imports: Import[]) {
+    if (imports.length === 0) return 'export type Value = number\nexport const value = 1'
+    return imports
+        .map((dependency) =>
+            typeof dependency === 'string'
+                ? `import '${specifierFrom(file, dependency)}'`
+                : `import type { Value } from '${specifierFrom(file, dependency.typeOnly)}'\nexport type Used = Value`,
+        )
+        .join('\n')
+}
+
+export const ACCEPTED: Accepted[] = [
+    accept('the domain using its own files', { [ACCOUNT]: [RESULT], [ACCOUNT_REPOSITORY]: [ACCOUNT] }),
+    accept('a use case using the domain and its ports', { [LOG_IN_USE_CASE]: [LOG_IN_PORT, CLOCK_PORT, ACCOUNT_REPOSITORY] }),
+    accept('an adapter using a port, the domain and a package', { [MONGODB_ACCOUNTS]: [ACCOUNT_REPOSITORY, ACCOUNT, 'mongodb'] }),
+    accept('an adapter using its own files', { [HTTP_SERVER]: [HTTP_ROUTES, 'express'] }),
+    accept('the composition root wiring adapters and use cases', { [COMPOSITION_ROOT]: [HTTP_SERVER, MONGODB_ACCOUNTS, LOG_IN_USE_CASE] }),
+]
+
+export const FLAGGED: Flagged[] = [
+    flag('the domain using a use case', [RULE.DOMAIN_ALONE], { [ACCOUNT]: [LOG_IN_USE_CASE] }),
+    flag('the domain using a package', [RULE.DOMAIN_ALONE], { [ACCOUNT]: ['zod'] }),
+    flag('the domain using a Node module', [RULE.DOMAIN_ALONE], { [ACCOUNT]: ['node:crypto'] }),
+    flag('the domain using an adapter only as a type', [RULE.DOMAIN_ALONE], { [ACCOUNT]: [typeOnly(MONGODB_ACCOUNTS)] }),
+    flag('a use case using an adapter', [RULE.APPLICATION_INWARD], { [LOG_IN_USE_CASE]: [MONGODB_ACCOUNTS] }),
+    flag('a use case using a package', [RULE.APPLICATION_INWARD], { [LOG_IN_USE_CASE]: ['express'] }),
+    flag('an inbound adapter using an outbound adapter', [RULE.ADAPTERS_APART], { [HTTP_ROUTES]: [MONGODB_ACCOUNTS] }),
+    flag('an adapter importing the composition root', [RULE.ROOT_UNTOUCHED], { [HTTP_SERVER]: [COMPOSITION_ROOT] }),
+    flag('two domain files importing each other', [RULE.CIRCULAR], { [ACCOUNT]: [RESULT], [RESULT]: [ACCOUNT] }),
+]

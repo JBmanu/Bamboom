@@ -1,6 +1,4 @@
-# sarebbe da mettere anche qua il gitignore perche:
-# se prendiamo il progetto in modo singolo dovrebbe poter essere indipendente
-
 node_modules/
 dist/
+coverage/
 .env

@@ -36,7 +36,9 @@
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-playwright": "^2.12.2",
     "eslint-plugin-vue": "^10.11.1",
+    "fast-check": "^4.11.0",
     "jsdom": "^31.0.0",
+    "openapi-typescript": "^7.13.0",
     "prettier": "^3.9.9",
     "sharp": "^0.35.5",
     "tailwindcss": "^4.3.3",
@@ -47,5 +49,10 @@
     "vite-imagetools": "^12.0.1",
     "vitest": "^5.0.4",
     "vue-tsc": "^3.0.0"
+  },
+  "overrides": {
+    "openapi-typescript": {
+      "typescript": "$typescript"
+    }
   }
 }

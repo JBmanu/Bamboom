@@ -8,6 +8,8 @@ import { useSchemaForm } from '../forms/useSchemaForm.ts'
 import { formSchemas } from '../schemas/formSchemas.ts'
 import { useResetFlowStore } from '../stores/useResetFlowStore.ts'
 import { useAuthService } from '../useAuthService.ts'
+import { isTooManyAttempts } from '../errors/failures.ts'
+import RetryCountdown from './RetryCountdown.vue'
 
 const authService = useAuthService()
 const resetFlow = useResetFlowStore()
@@ -23,7 +25,7 @@ const { form, serverFailure, isSubmitting, submitUnlessWaiting, translateFirstEr
         const answer = await authService.requestResetCode({ email })
         // A refusal goes back to the banner and the flow does not move: nothing was sent.
         if (!answer.ok) return answer.failure
-        resetFlow.markCodeRequested(email)
+        resetFlow.markCodeRequested(email, answer.value.resendAllowedAt)
         return undefined
     }
 })
@@ -32,6 +34,7 @@ const { form, serverFailure, isSubmitting, submitUnlessWaiting, translateFirstEr
 <template>
     <VCollapseTransition v-slot="{ content: shownFailure }" :content="serverFailure">
         <VBanner variant="error">{{ t(shownFailure.messageKey) }}</VBanner>
+        <RetryCountdown v-if="isTooManyAttempts(shownFailure)" :retry-allowed-at="shownFailure.retryAllowedAt" />
     </VCollapseTransition>
 
     <p class="text-center text-sm">{{ t('playerIdentity.forgotPassword.emailStep.instruction') }}</p>

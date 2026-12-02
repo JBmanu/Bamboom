@@ -59,7 +59,7 @@ if has_changes "frontend/admin/" || has_changes "frontend/common/" || frontend_s
 fi
 
 # frontend player
-if has_changes "frontend/player/" || has_changes "frontend/common/" || frontend_shared_changed; then
+if has_changes "frontend/player/" || has_changes "frontend/common/" || has_changes "micro-services/player-identity/contract/" || frontend_shared_changed; then
     echo "→ type-check + test + e2e: frontend/player"
     cd frontend/player && npm run type-check && npm test && npm run test:e2e
     [ $? -ne 0 ] && EXIT_CODE=1

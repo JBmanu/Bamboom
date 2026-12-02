@@ -51,7 +51,11 @@ export default defineConfigWithVueTs(
     vueTsConfigs.recommended,
     prettierConfig,
     {
-        ignores: ['**/dist/**', '**/dist-e2e/**', '**/playwright-report/**', '**/test-results/**', '**/node_modules/**', '**/coverage/**', '**/*.config.ts', '**/*.config.js']
+        ignores: [
+            '**/dist/**', '**/dist-e2e/**', '**/playwright-report/**',
+            '**/test-results/**', '**/node_modules/**', '**/coverage/**',
+            '**/*.config.ts', '**/*.config.js', '**/contract/identityApiContract.ts'
+        ]
     },
     {
         ...playwright.configs['flat/recommended'],

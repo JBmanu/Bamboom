@@ -45,7 +45,7 @@ export async function signInAndOpen(app: PlayerApp, path: string) {
 /** Takes the reset flow to the confirmed code, then opens the new password page: what the code step does on success. */
 export async function openNewPasswordPage(app: PlayerApp, resetEmail = 'ada@example.com') {
     const resetFlow = useResetFlowStore(app.config.globalProperties.$pinia)
-    resetFlow.markCodeRequested(resetEmail)
+    resetFlow.markCodeRequested(resetEmail, Date.now())
     resetFlow.markCodeConfirmed()
     await app.config.globalProperties.$router.push(NEW_PASSWORD_PATH)
     await waitForPageSwap()

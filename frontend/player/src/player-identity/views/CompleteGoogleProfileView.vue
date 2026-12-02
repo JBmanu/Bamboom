@@ -2,7 +2,7 @@
 import { nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { VBanner, VButton, VIcon, VTextField, VCollapseTransition } from '@bamboom/common'
+import { VBanner, VButton, VCollapseTransition, VIcon, VTextField } from '@bamboom/common'
 import GoogleIcon from '~icons/logos/google-icon'
 import LeafIcon from '~icons/ph/leaf'
 import UserIcon from '~icons/ph/user-fill'
@@ -35,7 +35,6 @@ const { form, serverFailure, isSubmitting, isFieldValueValid, submitUnlessWaitin
         const answer = await authService.completeGoogleProfile({ username })
         if (!answer.ok) return answer.failure
         session.startSession(answer.value)
-        // Opening this page again lets the route guard decide where a signed-in person goes.
         await router.replace({ path: COMPLETE_GOOGLE_PROFILE_PATH, force: true })
         return undefined
     }
@@ -47,7 +46,6 @@ onMounted(async () => {
         serverFailure.value = answer.failure
         return
     }
-    // Nobody is waiting (page reloaded, trip cancelled): there is nothing to complete here.
     if (answer.value === undefined) {
         await router.replace(LOGIN_PATH)
         return
@@ -91,41 +89,47 @@ async function cancelProfileAndGoTo(path: string) {
             <VBanner variant="error">{{ t(shownFailure.messageKey) }}</VBanner>
         </VCollapseTransition>
 
-        <form v-if="pendingEmail" ref="profileFormElement" novalidate class="auth-form" @submit.prevent="submitUnlessWaiting">
-            <form.Field v-slot="{ field }" name="username">
+        <VCollapseTransition :content="pendingEmail">
+            <form ref="profileFormElement" novalidate class="auth-form" @submit.prevent="submitUnlessWaiting">
+                <form.Field v-slot="{ field }" name="username">
+                    <VTextField
+                        :label="t('playerIdentity.completeGoogleProfile.nicknameLabel')"
+                        :icon="UserIcon"
+                        name="username"
+                        type="text"
+                        autocomplete="nickname"
+                        :model-value="field.state.value"
+                        :error="translateFirstError(field.state.meta.errors)"
+                        :valid="field.state.meta.isBlurred && isFieldValueValid('username', field.state.value)"
+                        @update:model-value="field.handleChange"
+                        @blur="field.handleBlur"
+                    />
+                </form.Field>
+                <!-- Shown, not part of the form values: Google already vouched for it. -->
                 <VTextField
-                    :label="t('playerIdentity.completeGoogleProfile.nicknameLabel')"
-                    :icon="UserIcon"
-                    name="username"
-                    type="text"
-                    autocomplete="nickname"
-                    :model-value="field.state.value"
-                    :error="translateFirstError(field.state.meta.errors)"
-                    :valid="field.state.meta.isBlurred && isFieldValueValid('username', field.state.value)"
-                    @update:model-value="field.handleChange"
-                    @blur="field.handleBlur"
+                    :label="t('playerIdentity.completeGoogleProfile.emailLabel')"
+                    :icon="LeafIcon"
+                    type="email"
+                    :model-value="pendingEmail"
+                    readonly
                 />
-            </form.Field>
-            <!-- Shown, not part of the form values: Google already vouched for it. -->
-            <VTextField
-                :label="t('playerIdentity.completeGoogleProfile.emailLabel')"
-                :icon="LeafIcon"
-                type="email"
-                :model-value="pendingEmail"
-                readonly
-            />
-            <p class="text-sm text-foreground-muted">{{ t('playerIdentity.completeGoogleProfile.emailNote') }}</p>
+                <p class="text-sm text-foreground-muted">{{ t('playerIdentity.completeGoogleProfile.emailNote') }}</p>
 
-            <VBanner variant="info">{{ t('playerIdentity.completeGoogleProfile.infoBanner') }}</VBanner>
-            <VButton type="submit" :loading="isSubmitting" class="auth-submit">
-                {{ t('playerIdentity.completeGoogleProfile.submit') }}
-                <template #end><VIcon :icon="BambooIcon" /></template>
-            </VButton>
-        </form>
+                <VBanner variant="info">{{ t('playerIdentity.completeGoogleProfile.infoBanner') }}</VBanner>
+                <VButton type="submit" :loading="isSubmitting" class="auth-submit">
+                    {{ t('playerIdentity.completeGoogleProfile.submit') }}
+                    <template #end>
+                        <VIcon :icon="BambooIcon" />
+                    </template>
+                </VButton>
+            </form>
+        </VCollapseTransition>
 
         <OrDivider :label="t('playerIdentity.orDivider')" />
         <VButton variant="secondary" @click="cancelProfileAndGoTo(REGISTER_PATH)">
-            <template #start><VIcon :icon="UserIcon" /></template>
+            <template #start>
+                <VIcon :icon="UserIcon" />
+            </template>
             {{ t('playerIdentity.completeGoogleProfile.useAnotherEmail') }}
         </VButton>
 

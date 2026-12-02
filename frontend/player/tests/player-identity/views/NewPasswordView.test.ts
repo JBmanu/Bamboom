@@ -98,6 +98,16 @@ describe('NewPasswordView', () => {
 
         expect(readFieldError(newPasswordField)).toBe('This field is required.')
     })
+
+    it('when a common password is saved, the field says it is too easy to guess and the pop-up stays closed', async () => {
+        const { container } = await openPage()
+        const passwordField = findFieldByLabel(container, newPasswordLabel)
+        await typeInto(passwordField, 'password')
+        await submitForm(container)
+
+        expect(readFieldError(passwordField)).toBe('This password is too easy to guess. Choose a less common one.')
+        expect(findDialog(container).hasAttribute('open')).toBe(false)
+    })
 })
 
 describe('NewPasswordView: the password strength', () => {
@@ -157,8 +167,6 @@ describe('NewPasswordView: a reset that cannot be finished', () => {
             async () => {
                 const authService = createFakeAuthService({ accounts: [account], resetCode: RESET_CODE, resetProofLifetimeMs: 1_000 })
                 const page = await openPage({ authService })
-                // After the code is confirmed on the server, and only then: the lifetime counts from the confirmation.
-                // Only Date is faked, so promises keep working.
                 vi.useFakeTimers({ toFake: ['Date'] })
                 vi.setSystemTime(Date.now() + 1_001)
                 return page

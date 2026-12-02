@@ -19,7 +19,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        APP: admin
+        APP: player
     image: player-frontend:latest
     ports:
       - "5173:80"
