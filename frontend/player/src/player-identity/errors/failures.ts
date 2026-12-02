@@ -51,3 +51,7 @@ export type TooManyAttempts = Failure<'tooManyAttempts'> & { readonly retryAllow
 
 /** The refusal of a blocked email, with the moment its block ends. */
 export const tooManyAttemptsUntil = (retryAllowedAt: number): TooManyAttempts => ({ ...failures.tooManyAttempts, retryAllowedAt })
+
+/** Whether a failure is "too many attempts", and so carries the moment to try again. */
+export const isTooManyAttempts = (failure: Failure): failure is TooManyAttempts =>
+    failure.code === failures.tooManyAttempts.code && 'retryAllowedAt' in failure

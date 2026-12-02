@@ -74,6 +74,10 @@ export default {
         goToLogin: 'Vai al login',
         startAgain: 'Ricomincia'
     },
+    retryCountdown: {
+        retryIn: 'Puoi riprovare tra {time}.',
+        retryNow: 'Ora puoi riprovare.'
+    },
     passwordStrength: {
         veryWeak: 'Molto debole',
         weak: 'Debole',
@@ -88,7 +92,7 @@ export default {
         passwordTooCommon: 'Questa password è troppo facile da indovinare. Scegline una meno comune.',
         resetCodeInvalid: 'Il codice non è corretto.',
         resetCodeExpired: 'Il codice è scaduto. Richiedine uno nuovo.',
-        tooManyAttempts: 'Troppi tentativi. Riprova tra qualche minuto.',
+        tooManyAttempts: 'Troppi tentativi per questa email.',
         resetNotConfirmed: 'Conferma il codice prima di scegliere una nuova password.',
         resetProofExpired: 'Il tempo per scegliere la nuova password è scaduto. Ricomincia.',
         googleSignInCancelled: 'Accesso con Google annullato. Riprova quando vuoi.',

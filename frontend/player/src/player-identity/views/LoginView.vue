@@ -12,10 +12,11 @@ import { RouterLink, useRouter } from 'vue-router'
 import { useSessionStore } from '../stores/useSessionStore.ts'
 import { useAuthService } from '../useAuthService.ts'
 import { formSchemas } from '../schemas/formSchemas.ts'
-import { failures } from '../errors/failures.ts'
+import { failures, isTooManyAttempts } from '../errors/failures.ts'
 import { FORGOT_PASSWORD_PATH, LOGIN_PATH, REGISTER_PATH } from '../routePaths.ts'
 import AuthAlternativeLink from '../components/AuthAlternativeLink.vue'
 import GoogleSignInSection from '../components/GoogleSignInSection.vue'
+import RetryCountdown from '../components/RetryCountdown.vue'
 
 const authService = useAuthService()
 const session = useSessionStore()
@@ -59,6 +60,7 @@ const { form, serverFailure, isSubmitting, submitUnlessWaiting, translateFirstEr
 
         <VCollapseTransition v-slot="{ content: shownFailure }" :content="serverFailure">
             <VBanner variant="error">{{ t(shownFailure.messageKey) }}</VBanner>
+            <RetryCountdown v-if="isTooManyAttempts(shownFailure)" :retry-allowed-at="shownFailure.retryAllowedAt" />
         </VCollapseTransition>
 
         <!-- novalidate: the browser's own bubbles would appear before our messages, in another style and language. -->
