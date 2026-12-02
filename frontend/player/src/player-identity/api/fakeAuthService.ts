@@ -149,7 +149,7 @@ export function createFakeAuthService({
                 const attempts = { requestedAt: Date.now(), wrongCodes: 0 }
                 resetAttemptsByEmail.set(typedEmail, attempts)
                 pendingReset = { email: typedEmail, attempts }
-                return succeed(undefined)
+                return succeed({ resendAllowedAt: attempts.requestedAt + resetCodeResendWaitMs })
             }),
 
         confirmResetCode: ({ code }) =>

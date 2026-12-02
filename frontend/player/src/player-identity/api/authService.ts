@@ -20,6 +20,9 @@ export type GoogleSignInOutcome =
 /** The profile Google handed over, still waiting for the person to choose a nickname. */
 export type PendingGoogleProfile = { readonly email: string }
 
+/** The server sent a code: the same email may ask for another one from this moment, in milliseconds since 1970. */
+export type ResetCodeSent = { readonly resendAllowedAt: number }
+
 /** What the server needs to set the new password: the password only. */
 export type NewPasswordInput = FormValues['passwordReset']
 
@@ -57,7 +60,7 @@ export interface AuthService {
     logOut(): Promise<Result<void, ConnectionFailure>>
 
     /** Always answers the same, whether the email is registered or not. */
-    requestResetCode(input: FormValues['codeRequest']): Promise<Result<void, TooManyAttempts | ConnectionFailure>>
+    requestResetCode(input: FormValues['codeRequest']): Promise<Result<ResetCodeSent, TooManyAttempts | ConnectionFailure>>
 
     /** The server remembers which reset is pending: the screen sends the code only. */
     confirmResetCode(

@@ -1,9 +1,9 @@
 import { describe, expectTypeOf, it } from 'vitest'
-import type { AuthService, GoogleSignInOutcome, PendingGoogleProfile, Player } from '../../../src/player-identity/api/authService'
+import type { AuthService, GoogleSignInOutcome, PendingGoogleProfile, Player, ResetCodeSent } from '../../../src/player-identity/api/authService'
 import type { Result } from '../../../src/player-identity/errors/result'
 import type { ValidationFailure } from '../../../src/player-identity/errors/validationFailure'
 import type { FormValues } from '../../../src/player-identity/schemas/formSchemas.ts'
-import type { TooManyAttempts } from '../../../src/player-identity/errors/failures.ts'
+import { TooManyAttempts } from '../../../src/player-identity/errors/failures.ts'
 
 type Method = (...parameters: never[]) => Promise<Result<unknown, unknown>>
 type FailureOf<Called extends Method> = Extract<Awaited<ReturnType<Called>>, { ok: false }>['failure']
@@ -39,6 +39,7 @@ describe('AuthService: what each method answers', () => {
     })
 
     it('requestResetCode can only be limited: it never tells whether the email exists', () => {
+        expectTypeOf<ValueOf<AuthService['requestResetCode']>>().toEqualTypeOf<ResetCodeSent>()
         expectTypeOf<CodesOf<AuthService['requestResetCode']>>().toEqualTypeOf<'too-many-attempts' | ConnectionCodes>()
     })
 

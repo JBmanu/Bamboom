@@ -114,7 +114,7 @@ describe('fake adapter: what only the fake does', () => {
         await vi.advanceTimersByTimeAsync(999)
         expect(await service.requestResetCode({ email: account.email })).toEqual(fail(tooManyAttemptsUntil(requestedAt + 1_000)))
         await vi.advanceTimersByTimeAsync(1)
-        expect(await service.requestResetCode({ email: account.email })).toEqual(succeed(undefined))
+        expect(await service.requestResetCode({ email: account.email })).toEqual(succeed({ resendAllowedAt: Date.now() + 1_000 }))
     })
 
     it('when wrong codes blocked a reset, asking again does not renew it until it would have expired', async () => {
@@ -135,7 +135,7 @@ describe('fake adapter: what only the fake does', () => {
         await vi.advanceTimersByTimeAsync(8_998)
         expect(await service.requestResetCode({ email: account.email })).toEqual(fail(tooManyAttemptsUntil(requestedAt + 10_000)))
         await vi.advanceTimersByTimeAsync(1)
-        expect(await service.requestResetCode({ email: account.email })).toEqual(succeed(undefined))
+        expect(await service.requestResetCode({ email: account.email })).toEqual(succeed({ resendAllowedAt: Date.now() + 1_000 }))
         expect(await service.confirmResetCode({ code: resetCode })).toEqual(succeed(undefined))
     })
 
@@ -151,7 +151,7 @@ describe('fake adapter: what only the fake does', () => {
         await service.requestResetCode({ email: account.email })
         await service.confirmResetCode({ code: WRONG_RESET_CODE })
 
-        expect(await service.requestResetCode({ email: anotherEmail })).toEqual(succeed(undefined))
+        expect(await service.requestResetCode({ email: anotherEmail })).toEqual(succeed({ resendAllowedAt: requestedAt + 1_000 }))
         await vi.advanceTimersByTimeAsync(1_001)
 
         expect(await service.requestResetCode({ email: account.email })).toEqual(fail(tooManyAttemptsUntil(requestedAt + 10_000)))
@@ -297,5 +297,12 @@ describe('fake adapter: what only the fake does', () => {
         await vi.advanceTimersByTimeAsync(1_000)
 
         expect(await service.confirmResetCode({ code: resetCode })).toEqual(fail(failures.resetCodeExpired))
+    })
+
+    it('given a resend wait, when a code is sent, then the moment to ask again is that wait from now', async () => {
+        vi.useFakeTimers()
+        const service = createFakeAuthService({ accounts: [account], resetCodeResendWaitMs: 45_000 })
+
+        expect(await service.requestResetCode({ email: account.email })).toEqual(succeed({ resendAllowedAt: Date.now() + 45_000 }))
     })
 })

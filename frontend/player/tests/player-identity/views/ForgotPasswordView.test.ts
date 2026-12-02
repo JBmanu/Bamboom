@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi, afterEach } from 'vitest'
 import { createFakeAuthService } from '../../../src/player-identity'
 import { FORGOT_PASSWORD_PATH, NEW_PASSWORD_PATH } from '../../../src/player-identity/routePaths'
-import { RESET_CODE_RESEND_WAIT_MS, resetFlowSteps, useResetFlowStore } from '../../../src/player-identity/stores/useResetFlowStore.ts'
+import { resetFlowSteps, useResetFlowStore } from '../../../src/player-identity/stores/useResetFlowStore.ts'
 import { findButtonByText, findFieldByLabel, readFieldError, submitForm, titleOf, typeInto } from '../../utils/accessPageQueries.ts'
 import { mountPlayer } from '../../utils/mountPlayer'
 import { waitForPageLoad } from '../../utils/waitForPageLoad'
@@ -19,10 +19,12 @@ async function askForCode(container: HTMLElement) {
     await vi.waitFor(() => findFieldByLabel(container, 'Code'))
 }
 
-/** Pretends the code was requested long ago, so the wait is over: the real wait is a minute. */
+/** Pretends the server allows a new code from now on, so the screen ends its wait: the real wait is a minute. */
 function makeResendWaitOver(resetFlow: ReturnType<typeof useResetFlowStore>) {
-    resetFlow.markCodeRequested(account.email, Date.now() - RESET_CODE_RESEND_WAIT_MS)
+    resetFlow.markCodeRequested(account.email, Date.now())
 }
+
+afterEach(() => vi.useRealTimers())
 
 describe('ForgotPasswordView: the code step', () => {
     it('given the email was sent, when the code step opens, then it names the email the code went to', async () => {
@@ -101,11 +103,13 @@ describe('ForgotPasswordView: the code step', () => {
         expect(router.currentRoute.value.path).toBe(FORGOT_PASSWORD_PATH)
     })
 
-    it('given the wait is over, when the code is asked again, then a new wait starts', async () => {
-        const authService = createFakeAuthService({ accounts: [account], resetCodeResendWaitMs: 0 })
+    it('given the wait is over, when the code is asked again, then the new wait is the one the server names', async () => {
+        const authService = createFakeAuthService({ accounts: [account] })
         const { container, app } = await mountPlayer(FORGOT_PASSWORD_PATH, { authService })
         const resetFlow = useResetFlowStore(app.config.globalProperties.$pinia)
         await askForCode(container)
+        vi.useFakeTimers({ toFake: ['Date'] })
+        vi.setSystemTime(Date.now() + 60_000)
         makeResendWaitOver(resetFlow)
         await flushPromises()
 
@@ -117,20 +121,21 @@ describe('ForgotPasswordView: the code step', () => {
         expect(resendButton.textContent?.trim()).toBe('Send the code again in 60 s')
     })
 
-    it('given the server refuses a new code, when it is asked again, then the banner says so and the wait does not restart', async () => {
+    it('given the server refuses a new code, when it is asked again, then the banner says so and the wait moves to the moment the server names', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] })
         const authService = createFakeAuthService({ accounts: [account] })
         const { container, app } = await mountPlayer(FORGOT_PASSWORD_PATH, { authService })
         const resetFlow = useResetFlowStore(app.config.globalProperties.$pinia)
+        const askedAt = Date.now()
         await askForCode(container)
         makeResendWaitOver(resetFlow)
-        const waitEnd = resetFlow.resendAllowedAt
         await flushPromises()
 
         findButtonByText(container, 'Send the code again').click()
         await flushPromises()
 
         expect(container.querySelector('[role="alert"]')?.textContent?.trim()).toBe('Too many attempts. Try again in a few minutes.')
-        expect(resetFlow.resendAllowedAt).toBe(waitEnd)
+        expect(resetFlow.resendAllowedAt).toBe(askedAt + 60_000)
     })
 
     it('given the code step, when the person changes email, then the email step opens again', async () => {

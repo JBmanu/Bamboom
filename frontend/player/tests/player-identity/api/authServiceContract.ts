@@ -5,6 +5,9 @@ import { fail, succeed } from '../../../src/player-identity/errors/result.ts'
 
 const COMMON_PASSWORD = 'password'
 
+/** Any code sent: the moment another one may be asked for depends on the adapter and on its clock. */
+const codeSent = succeed({ resendAllowedAt: expect.any(Number) })
+
 const tooManyAttemptsRefusal = fail({ ...failures.tooManyAttempts, retryAllowedAt: expect.any(Number) })
 
 export type ContractFixtures = {
@@ -274,12 +277,12 @@ export function describeAuthServiceContract(adapterName: string, createService: 
         })
 
         describe('password reset', () => {
-            it('answers the request in the same way for a registered and for an unknown email', async () => {
-                const registered = await service.requestResetCode({ email: account.email })
-                const unknown = await service.requestResetCode({ email: UNKNOWN_EMAIL })
+            it('given a registered and an unknown email, when each asks for a code, then both are told a moment in the future to ask again', async () => {
+                const askedAt = Date.now()
+                const codeSentWithAFutureResend = succeed({ resendAllowedAt: expect.toSatisfy((moment: number) => moment > askedAt) })
 
-                expect(unknown).toEqual(registered)
-                expect(registered).toEqual(succeed(undefined))
+                expect(await service.requestResetCode({ email: account.email })).toEqual(codeSentWithAFutureResend)
+                expect(await service.requestResetCode({ email: UNKNOWN_EMAIL })).toEqual(codeSentWithAFutureResend)
             })
 
             it('accepts the code that was sent', async () => {
@@ -308,7 +311,7 @@ export function describeAuthServiceContract(adapterName: string, createService: 
             it('when a typo is corrected right away with another email, the request is accepted', async () => {
                 await service.requestResetCode({ email: UNKNOWN_EMAIL })
 
-                expect(await service.requestResetCode({ email: account.email })).toEqual(succeed(undefined))
+                expect(await service.requestResetCode({ email: account.email })).toEqual(codeSent)
             })
 
             it('when a request is refused for coming too soon, the code already sent still works', async () => {

@@ -48,10 +48,11 @@ async function resendCode() {
     const answer = await authService.requestResetCode({ email: email.value })
     isResending.value = false
     if (!answer.ok) {
+        if (answer.failure.code === failures.tooManyAttempts.code) resetFlow.markResendRefused(answer.failure.retryAllowedAt)
         serverFailure.value = answer.failure
         return
     }
-    resetFlow.markCodeRequested(email.value)
+    resetFlow.markCodeRequested(email.value, answer.value.resendAllowedAt)
     focusField('code')
 }
 
