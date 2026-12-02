@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/JBmanu/Bamboom/compare/api-gateway-v0.2.0...api-gateway-v0.2.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* upgrade alpine packages in the node service images ([#194](https://github.com/JBmanu/Bamboom/issues/194)) ([6194ef3](https://github.com/JBmanu/Bamboom/commit/6194ef3ee502209803dab0464bb89fcf7c5772b3))
+
 ## [0.2.0](https://github.com/JBmanu/Bamboom/compare/api-gateway-v0.1.5...api-gateway-v0.2.0) (2026-11-17)
 
 
