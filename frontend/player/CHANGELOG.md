@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.0](https://github.com/JBmanu/Bamboom/compare/player-frontend-v0.15.0...player-frontend-v0.16.0) (2026-12-02)
+
+
+### Features
+
+* add the shared error contract and server-given waits ([#191](https://github.com/JBmanu/Bamboom/issues/191)) ([5db5cff](https://github.com/JBmanu/Bamboom/commit/5db5cff9203ea1fff882375cdbf7d7cfc427751d))
+
 ## [0.15.0](https://github.com/JBmanu/Bamboom/compare/player-frontend-v0.14.0...player-frontend-v0.15.0) (2026-11-27)
 
 
