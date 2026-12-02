@@ -1,11 +1,357 @@
 openapi: 3.1.0
 info:
   title: Player identity API
-  version: 0.1.0
+  version: 0.2.0
   description: |
     The HTTP contract of the player-identity service. The service owns it; the player frontend checks itself against it.
     Failures are told apart by their `code`, never by the HTTP status: several codes share a status.
-paths: {}
+
+    Cookies: the service keeps every secret in `HttpOnly`, `Secure`, `SameSite=Strict` cookies, never in the URL or in a body.
+    `__Host-session` holds the session; `__Secure-password-reset` (path `/api/identity/password-reset`) holds the reset
+    in progress and, once its code is confirmed, the proof that allows a new password. Clients never read them.
+    No operation declares `security`: a missing cookie is answered by the operation itself, with its own code.
+
+    Cross-site requests: on every method that changes data the service refuses requests whose `Origin` is not its own
+    or whose `Sec-Fetch-Site` is not `same-origin`.
+servers:
+  - url: /api/identity
+paths:
+  /session:
+    get:
+      operationId: fetchCurrentPlayer
+      summary: Who is signed in.
+      description: Nobody signed in is an answer, not a failure. A missing or ended session answers `player` null.
+      responses:
+        '200':
+          description: The signed-in player, or null.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [player]
+                properties:
+                  player:
+                    oneOf:
+                      - $ref: '#/components/schemas/Player'
+                      - type: 'null'
+        '500':
+          $ref: '#/components/responses/ServerFailure'
+    post:
+      operationId: logIn
+      summary: Signs in with an email and a password.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password]
+              properties:
+                email:
+                  $ref: '#/components/schemas/Email'
+                password:
+                  $ref: '#/components/schemas/TypedPassword'
+      responses:
+        '200':
+          description: Signed in.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SessionCookie'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Player'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          description: The email or the password is wrong.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - type: object
+                    required: [code]
+                    properties:
+                      code:
+                        const: invalid-credentials
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
+        '500':
+          $ref: '#/components/responses/ServerFailure'
+    delete:
+      operationId: logOut
+      summary: Signs out. Signing out with no session is not a failure.
+      responses:
+        '204':
+          description: Signed out; the session cookie is cleared.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SessionCookie'
+        '500':
+          $ref: '#/components/responses/ServerFailure'
+  /accounts:
+    post:
+      operationId: register
+      summary: Creates an account and signs the person in.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [username, email, password]
+              properties:
+                username:
+                  $ref: '#/components/schemas/Username'
+                email:
+                  $ref: '#/components/schemas/Email'
+                password:
+                  $ref: '#/components/schemas/NewPassword'
+      responses:
+        '201':
+          description: The account exists and the person is signed in.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SessionCookie'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Player'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '409':
+          description: The email or the username belongs to another account.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - type: object
+                    required: [code]
+                    properties:
+                      code:
+                        enum: [email-already-registered, username-already-taken]
+        '422':
+          $ref: '#/components/responses/PasswordTooCommon'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
+        '500':
+          $ref: '#/components/responses/ServerFailure'
+  /password-reset/code-requests:
+    post:
+      operationId: requestResetCode
+      summary: Sends a reset code to the email, if an account uses it.
+      description: The answer is the same whether the email is registered or not, cookie included.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email]
+              properties:
+                email:
+                  $ref: '#/components/schemas/Email'
+      responses:
+        '202':
+          description: The request is taken; a code is on its way if the email is registered.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/PasswordResetCookie'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [resendAfterSeconds]
+                properties:
+                  resendAfterSeconds:
+                    type: integer
+                    minimum: 1
+                    description: Whole seconds before the same email may ask for another code.
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
+        '500':
+          $ref: '#/components/responses/ServerFailure'
+  /password-reset/code-confirmations:
+    post:
+      operationId: confirmResetCode
+      summary: Confirms the code of the reset held by the reset cookie.
+      description: No reset in progress is answered like a wrong code. An expired code is told as expired, even while blocked.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code]
+              properties:
+                code:
+                  $ref: '#/components/schemas/ResetCode'
+      responses:
+        '204':
+          description: The code is right; the reset cookie now proves it for a short time.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/PasswordResetCookie'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '410':
+          description: The code is too old. A new one must be requested.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - type: object
+                    required: [code]
+                    properties:
+                      code:
+                        const: reset-code-expired
+        '422':
+          description: The code is wrong, or no reset is in progress.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - type: object
+                    required: [code]
+                    properties:
+                      code:
+                        const: reset-code-invalid
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
+        '500':
+          $ref: '#/components/responses/ServerFailure'
+  /password-reset/password:
+    put:
+      operationId: setNewPassword
+      summary: Sets the new password of a reset whose code was confirmed. It does not sign the person in.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [password]
+              properties:
+                password:
+                  $ref: '#/components/schemas/NewPassword'
+      responses:
+        '204':
+          description: The password is changed; the reset cookie is cleared.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/PasswordResetCookie'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '409':
+          description: No confirmed reset is in progress.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - type: object
+                    required: [code]
+                    properties:
+                      code:
+                        const: reset-not-confirmed
+        '410':
+          description: The time to choose a new password is over.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - type: object
+                    required: [code]
+                    properties:
+                      code:
+                        const: reset-proof-expired
+        '422':
+          $ref: '#/components/responses/PasswordTooCommon'
+        '500':
+          $ref: '#/components/responses/ServerFailure'
+  /google/pending-profile:
+    get:
+      operationId: fetchPendingGoogleProfile
+      summary: The profile Google handed over, still waiting for a nickname.
+      description: Nobody waiting is an answer, not a failure.
+      responses:
+        '200':
+          description: The pending profile, or null.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [profile]
+                properties:
+                  profile:
+                    oneOf:
+                      - $ref: '#/components/schemas/PendingGoogleProfile'
+                      - type: 'null'
+        '500':
+          $ref: '#/components/responses/ServerFailure'
+    delete:
+      operationId: cancelGoogleProfile
+      summary: Forgets the pending profile. Having none is not a failure.
+      responses:
+        '204':
+          description: Nothing is pending any more.
+        '500':
+          $ref: '#/components/responses/ServerFailure'
+  /google/pending-profile/completion:
+    post:
+      operationId: completeGoogleProfile
+      summary: Chooses the nickname of the pending profile, creates the account and signs the person in.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [username]
+              properties:
+                username:
+                  $ref: '#/components/schemas/Username'
+      responses:
+        '201':
+          description: The account exists and the person is signed in.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SessionCookie'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Player'
+        '400':
+          $ref: '#/components/responses/InvalidInput'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '409':
+          description: The username belongs to another account. The profile stays pending.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - type: object
+                    required: [code]
+                    properties:
+                      code:
+                        const: username-already-taken
+        '500':
+          $ref: '#/components/responses/ServerFailure'
 components:
   schemas:
     ErrorCode:
@@ -31,6 +377,8 @@ components:
           description: The person left Google without granting access.
         - const: too-many-attempts
           description: Too many attempts for this email. The response carries Retry-After.
+        - const: invalid-input
+          description: The request breaks the rules of one or more fields. The response lists them in `fields`.
         - const: session-expired
           description: The session is missing or over. The person must sign in again.
         - const: server-failure
@@ -56,6 +404,85 @@ components:
           description: An explanation of this occurrence for developers. Clients never show it.
         code:
           $ref: '#/components/schemas/ErrorCode'
+    ValidationRule:
+      description: The rule a field broke. Clients turn it into their own message.
+      oneOf:
+        - const: required
+          description: The field is missing or empty.
+        - const: email-invalid
+          description: The email is not written as an email.
+        - const: username-too-short
+          description: Fewer characters than `limits.minimum`.
+        - const: username-too-long
+          description: More characters than `limits.maximum`.
+        - const: username-characters
+          description: Characters other than letters, digits and underscore.
+        - const: password-too-short
+          description: Fewer characters than `limits.minimum`.
+        - const: password-too-long
+          description: More characters than `limits.maximum`.
+        - const: code-length
+          description: Not exactly `limits.length` characters.
+        - const: code-digits-only
+          description: Characters other than digits.
+    FieldViolation:
+      description: The first rule a field broke, with the numbers of that rule.
+      type: object
+      required: [rule]
+      properties:
+        rule:
+          $ref: '#/components/schemas/ValidationRule'
+        limits:
+          type: object
+          additionalProperties: false
+          properties:
+            minimum:
+              type: integer
+            maximum:
+              type: integer
+            length:
+              type: integer
+    Player:
+      description: Who is signed in.
+      type: object
+      required: [username, email]
+      properties:
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+    PendingGoogleProfile:
+      description: The profile Google handed over, waiting for a nickname.
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+    Email:
+      description: Compared without letter case. Surrounding spaces are removed.
+      type: string
+      format: email
+      maxLength: 254
+    Username:
+      description: Compared without letter case. Surrounding spaces are removed.
+      type: string
+      minLength: 3
+      maxLength: 20
+      pattern: '^[A-Za-z0-9_]+$'
+    NewPassword:
+      description: The password being chosen. Spaces are part of it.
+      type: string
+      minLength: 8
+      maxLength: 128
+    TypedPassword:
+      description: The password typed at the login. Only its presence is checked, so the rules can change without locking people out.
+      type: string
+      minLength: 1
+    ResetCode:
+      type: string
+      pattern: '^[0-9]{6}$'
   headers:
     RetryAfter:
       description: Whole seconds to wait before the same email may try again.
@@ -63,6 +490,14 @@ components:
       schema:
         type: integer
         minimum: 1
+    SessionCookie:
+      description: Sets or clears `__Host-session` (`HttpOnly`, `Secure`, `SameSite=Strict`, path `/`).
+      schema:
+        type: string
+    PasswordResetCookie:
+      description: Sets or clears `__Secure-password-reset` (`HttpOnly`, `Secure`, `SameSite=Strict`, path `/api/identity/password-reset`).
+      schema:
+        type: string
   responses:
     TooManyAttempts:
       description: The email is blocked for a while.
@@ -79,3 +514,57 @@ components:
                 properties:
                   code:
                     const: too-many-attempts
+    InvalidInput:
+      description: One or more fields break their rules.
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Problem'
+              - type: object
+                required: [code, fields]
+                properties:
+                  code:
+                    const: invalid-input
+                  fields:
+                    type: object
+                    minProperties: 1
+                    description: One entry for each invalid field, named as in the request body.
+                    additionalProperties:
+                      $ref: '#/components/schemas/FieldViolation'
+    PasswordTooCommon:
+      description: The password is too common or contains the username or the name of the service.
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Problem'
+              - type: object
+                required: [code]
+                properties:
+                  code:
+                    const: password-too-common
+    SessionExpired:
+      description: The session or the pending profile is missing or over.
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Problem'
+              - type: object
+                required: [code]
+                properties:
+                  code:
+                    const: session-expired
+    ServerFailure:
+      description: The service failed while handling a valid request.
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Problem'
+              - type: object
+                required: [code]
+                properties:
+                  code:
+                    const: server-failure
