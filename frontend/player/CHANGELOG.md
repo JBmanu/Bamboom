@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/JBmanu/Bamboom/compare/player-frontend-v0.16.0...player-frontend-v0.17.0) (2026-12-03)
+
+
+### Features
+
+* add the identity routes to the contract and the http adapter ([#199](https://github.com/JBmanu/Bamboom/issues/199)) ([544bc8c](https://github.com/JBmanu/Bamboom/commit/544bc8cd7a91190164d8fdaa78f6008ee076499e))
+
 ## [0.16.0](https://github.com/JBmanu/Bamboom/compare/player-frontend-v0.15.0...player-frontend-v0.16.0) (2026-12-02)
 
 
