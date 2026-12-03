@@ -31,4 +31,4 @@ export { RASTER_EXTENSIONS, isRasterFile } from './images/rasterFormats'
 export type { Picture } from './images/picture'
 
 // --- UTILS ---
-export { toKebabCase, toCamelCase } from './utils/stringConvertion'
+export { convertCamelToKebabCase, convertKebabToCamelCase } from './utils/caseConversion'

@@ -17,7 +17,9 @@ describe('the public API', () => {
         'VStepTransition',
         'VExplosionBurst',
         'LanguageSwitcher',
-        'VCollapseTransition'
+        'VCollapseTransition',
+        'convertKebabToCamelCase',
+        'convertCamelToKebabCase'
     ])('exports %s', (name) => {
         expect(common).toHaveProperty(name)
     })

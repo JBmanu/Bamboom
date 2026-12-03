@@ -1,5 +1,5 @@
 import { isSupportedLanguage, type Language } from './language/languageConstants.ts'
-import { toCamelCase } from '../utils/stringConvertion.ts'
+import { convertKebabToCamelCase } from '../utils/caseConversion.ts'
 
 /** What import.meta.glob(‘/src//vocabulary/.ts’) returns: a lazy loader per file. */
 export type VocabularyLoaders = Record<string, () => Promise<unknown>>
@@ -37,7 +37,7 @@ export function groupVocabularyFilesByLanguage(moduleLoaders: VocabularyLoaders)
                 `"${path}" does not say which folder it comes from. Write the glob from the root of the app: import.meta.glob('/src/*/vocabulary/*.ts')`
             )
         }
-        addFile(toCamelCase(folder), language, { path, loadFile })
+        addFile(convertKebabToCamelCase(folder), language, { path, loadFile })
     }
     return filesByLanguage
 }

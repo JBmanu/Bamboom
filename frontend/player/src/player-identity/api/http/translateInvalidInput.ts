@@ -1,4 +1,4 @@
-import { toCamelCase } from '@bamboom/common'
+import { convertKebabToCamelCase } from '@bamboom/common'
 import type { TranslatableMessage, ValidationFailure } from '../../errors/validationFailure.ts'
 import { validationMessageKeys } from '../../schemas/validationMessageKeys.ts'
 
@@ -17,7 +17,7 @@ function translateLimits(limits: unknown): TranslatableMessage['values'] | undef
 
 function translateViolation(violation: unknown): TranslatableMessage | undefined {
     if (!isPlainObject(violation) || typeof violation.rule !== 'string') return undefined
-    const messageName = toCamelCase(violation.rule)
+    const messageName = convertKebabToCamelCase(violation.rule)
     const values = translateLimits(violation.limits)
     if (!isMessageName(messageName) || values === undefined) return undefined
     return { key: validationMessageKeys[messageName], values }
