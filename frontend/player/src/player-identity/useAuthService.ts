@@ -1,7 +1,7 @@
 import { inject } from 'vue'
-import { AuthService } from './api/authService.ts'
+import { AuthService } from './api/services/authService.ts'
 import { authServiceKey } from './authServiceKey.ts'
-import { createUnavailableAuthService } from './api/unavailableAuthService.ts'
+import { createUnavailableAuthService } from './api/services/unavailableAuthService.ts'
 
 export const MISSING_AUTH_SERVICE_MESSAGE = '[player-identity] No AuthService was provided: createPlayerApp must call provide(authServiceKey, …).'
 

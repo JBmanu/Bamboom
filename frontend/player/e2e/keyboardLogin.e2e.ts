@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { DEMO_ACCOUNT } from '../src/player-identity/api/demoAuthService.ts'
+import { DEMO_ACCOUNT } from '../src/player-identity/api/services/demoAuthService.ts'
 import { LOGIN_PATH } from '../src/player-identity/routePaths.ts'
 import { tabUntilFocused } from './utils/keyboard.ts'
 

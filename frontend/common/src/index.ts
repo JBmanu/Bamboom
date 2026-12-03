@@ -3,7 +3,6 @@ export { LANGUAGE_STORAGE_KEY, SUPPORTED_LANGUAGES, languages } from './translat
 export { useLanguage } from './translations/language/useLanguage'
 export { createTranslations } from './translations/createTranslations'
 export type { Language } from './translations/language/languageConstants'
-// --- vue-components ---
 
 // --- COMPONENTS ---
 export { default as VIcon } from './components/VIcon.vue'
@@ -30,3 +29,6 @@ export { useTheme } from './theme/useTheme'
 // --- IMAGE ---
 export { RASTER_EXTENSIONS, isRasterFile } from './images/rasterFormats'
 export type { Picture } from './images/picture'
+
+// --- UTILS ---
+export { toKebabCase, toCamelCase } from './utils/stringConvertion'

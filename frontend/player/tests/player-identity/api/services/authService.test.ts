@@ -1,9 +1,15 @@
 import { describe, expectTypeOf, it } from 'vitest'
-import type { AuthService, GoogleSignInOutcome, PendingGoogleProfile, Player, ResetCodeSent } from '../../../src/player-identity/api/authService'
-import type { Result } from '../../../src/player-identity/errors/result'
-import type { ValidationFailure } from '../../../src/player-identity/errors/validationFailure'
-import type { FormValues } from '../../../src/player-identity/schemas/formSchemas.ts'
-import { TooManyAttempts } from '../../../src/player-identity/errors/failures.ts'
+import type {
+    AuthService,
+    GoogleSignInOutcome,
+    PendingGoogleProfile,
+    Player,
+    ResetCodeSent
+} from '../../../../src/player-identity/api/services/authService.ts'
+import type { Result } from '../../../../src/player-identity/errors/result.ts'
+import type { ValidationFailure } from '../../../../src/player-identity/errors/validationFailure.ts'
+import type { FormValues } from '../../../../src/player-identity/schemas/formSchemas.ts'
+import { TooManyAttempts } from '../../../../src/player-identity/errors/failures.ts'
 
 type Method = (...parameters: never[]) => Promise<Result<unknown, unknown>>
 type FailureOf<Called extends Method> = Extract<Awaited<ReturnType<Called>>, { ok: false }>['failure']
@@ -53,7 +59,6 @@ describe('AuthService: what each method answers', () => {
         expectTypeOf<CodesOf<AuthService['setNewPassword']>>().toEqualTypeOf<
             'password-too-common' | 'reset-not-confirmed' | 'reset-proof-expired' | ConnectionCodes
         >()
-
         expectTypeOf<ValidationOf<AuthService['setNewPassword']>>().toEqualTypeOf<ValidationFailure<'password'>>()
     })
 

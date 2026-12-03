@@ -1,5 +1,5 @@
 import type { Result } from '../errors/result.ts'
-import type { AuthService } from './authService.ts'
+import type { AuthService } from './services/authService.ts'
 import { failures } from '../errors/failures.ts'
 
 const isSessionExpired = (failure: unknown) =>

@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { DEMO_ACCOUNT } from '../../src/player-identity/api/demoAuthService.ts'
+import { DEMO_ACCOUNT } from '../../src/player-identity/api/services/demoAuthService.ts'
 
 /** On the login: ends with the banner that refuses the password. */
 export async function submitWrongPassword(page: Page): Promise<void> {

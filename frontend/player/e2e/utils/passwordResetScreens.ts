@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { DEMO_ACCOUNT } from '../../src/player-identity/api/demoAuthService.ts'
+import { DEMO_ACCOUNT } from '../../src/player-identity/api/services/demoAuthService.ts'
 import { FORGOT_PASSWORD_PATH } from '../../src/player-identity/routePaths.ts'
 
 /** The code the demo service "sends" by email. */

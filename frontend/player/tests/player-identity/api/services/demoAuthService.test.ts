@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createDemoAuthService, DEMO_ACCOUNT, DEMO_LATENCY_MS } from '../../../src/player-identity/api/demoAuthService.ts'
-import { succeed } from '../../../src/player-identity/errors/result.ts'
+import { createDemoAuthService, DEMO_ACCOUNT, DEMO_LATENCY_MS } from '../../../../src/player-identity/api/services/demoAuthService.ts'
+import { succeed } from '../../../../src/player-identity/errors/result.ts'
 
 describe('createDemoAuthService', () => {
     afterEach(() => vi.useRealTimers())

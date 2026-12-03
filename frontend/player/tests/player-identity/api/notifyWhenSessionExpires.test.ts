@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { AuthService } from '../../../src/player-identity/api/authService.ts'
-import { createFakeAuthService } from '../../../src/player-identity/api/fakeAuthService.ts'
+import type { AuthService } from '../../../src/player-identity/api/services/authService.ts'
+import { createFakeAuthService } from '../../../src/player-identity/api/services/fakeAuthService.ts'
 import { notifyWhenSessionExpires } from '../../../src/player-identity/api/notifyWhenSessionExpires.ts'
 import { failures } from '../../../src/player-identity/errors/failures.ts'
 import { fail, succeed } from '../../../src/player-identity/errors/result.ts'

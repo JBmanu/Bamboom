@@ -1,6 +1,6 @@
-import { failures } from '../errors/failures'
-import { fail } from '../errors/result'
-import type { AuthService } from './authService'
+import { failures } from '../../errors/failures.ts'
+import { fail } from '../../errors/result.ts'
+import type { AuthService } from './authService.ts'
 
 /**
  * An AuthService that can never answer: every call ends with `serverFailure`.
