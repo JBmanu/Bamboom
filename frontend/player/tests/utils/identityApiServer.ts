@@ -10,6 +10,9 @@ export const IDENTITY_API_BASE_URL = 'http://identity.test/api/identity'
 export const ANSWER_RECEIVED_AT = Date.UTC(2026, 11, 2, 12, 0, 0)
 /** Handlers typed by the contract: a status or a body the contract does not allow is a type error. */
 export const identityApi = createOpenApiHttp<paths>({ baseUrl: IDENTITY_API_BASE_URL })
+/** The smallest Problem Details body of the contract; `const` keeps the code literal, so typed handlers accept it. */
+export const identityProblem = <const Code extends string>(status: number, code: Code) => ({ type: 'about:blank', title: code, status, code })
+
 export const identityApiServer = setupServer()
 export const testConnection: IdentityConnection = { apiBaseUrl: IDENTITY_API_BASE_URL, timeoutMs: 1_000, now: () => ANSWER_RECEIVED_AT }
 

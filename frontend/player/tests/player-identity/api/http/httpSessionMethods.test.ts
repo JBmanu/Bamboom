@@ -5,13 +5,18 @@ import { createHttpSessionMethods } from '../../../../src/player-identity/api/ht
 import { failures, tooManyAttemptsUntil } from '../../../../src/player-identity/errors/failures.ts'
 import { fail, succeed } from '../../../../src/player-identity/errors/result.ts'
 import { validationMessageKeys } from '../../../../src/player-identity/schemas/validationMessageKeys.ts'
-import { ANSWER_RECEIVED_AT, identityApi, identityApiServer, testConnection, useIdentityApiServer } from '../../../utils/identityApiServer.ts'
+import {
+    ANSWER_RECEIVED_AT,
+    identityApi,
+    identityApiServer,
+    identityProblem,
+    testConnection,
+    useIdentityApiServer
+} from '../../../utils/identityApiServer.ts'
 
 const ADA = { username: 'ada', email: 'ada@example.com' }
 const ADA_CREDENTIALS = { email: 'ada@example.com', password: 'correct-horse-9' }
 const ADA_REGISTRATION = { username: 'ada', ...ADA_CREDENTIALS }
-
-const problem = <const Code extends string>(status: number, code: Code) => ({ type: 'about:blank', title: code, status, code })
 
 describe('createHttpSessionMethods', () => {
     useIdentityApiServer()
@@ -58,7 +63,7 @@ describe('createHttpSessionMethods', () => {
         })
 
         it('given wrong credentials, when the person logs in, then it ends as invalid credentials', async () => {
-            identityApiServer.use(identityApi.post('/session', ({ response }) => response(401).json(problem(401, 'invalid-credentials'))))
+            identityApiServer.use(identityApi.post('/session', ({ response }) => response(401).json(identityProblem(401, 'invalid-credentials'))))
 
             expect(await service.logIn(ADA_CREDENTIALS)).toEqual(fail(failures.invalidCredentials))
         })
@@ -66,7 +71,7 @@ describe('createHttpSessionMethods', () => {
         it('given a blocked email, when the person logs in, then the refusal carries the moment the block ends', async () => {
             identityApiServer.use(
                 identityApi.post('/session', ({ response }) =>
-                    response(429).json(problem(429, 'too-many-attempts'), { headers: { 'Retry-After': '30' } })
+                    response(429).json(identityProblem(429, 'too-many-attempts'), { headers: { 'Retry-After': '30' } })
                 )
             )
 
@@ -76,7 +81,7 @@ describe('createHttpSessionMethods', () => {
         it('given invalid input, when the person logs in, then it is an unexpected response because the form has already checked it', async () => {
             identityApiServer.use(
                 identityApi.post('/session', ({ response }) =>
-                    response(400).json({ ...problem(400, 'invalid-input'), fields: { email: { rule: 'email-invalid' } } })
+                    response(400).json({ ...identityProblem(400, 'invalid-input'), fields: { email: { rule: 'email-invalid' } } })
                 )
             )
 
@@ -92,7 +97,7 @@ describe('createHttpSessionMethods', () => {
         })
 
         it('given the server fails, when the person logs out, then it ends as a server failure', async () => {
-            identityApiServer.use(identityApi.delete('/session', ({ response }) => response(500).json(problem(500, 'server-failure'))))
+            identityApiServer.use(identityApi.delete('/session', ({ response }) => response(500).json(identityProblem(500, 'server-failure'))))
 
             expect(await service.logOut()).toEqual(fail(failures.serverFailure))
         })
@@ -118,7 +123,7 @@ describe('createHttpSessionMethods', () => {
             [422, 'password-too-common', failures.passwordTooCommon]
         ] as const)('given an answer %i with %s, when the person registers, then it ends as that failure', async (status, code, expectedFailure) => {
             identityApiServer.use(
-                identityApi.post('/accounts', ({ response }) => response.untyped(HttpResponse.json(problem(status, code), { status })))
+                identityApi.post('/accounts', ({ response }) => response.untyped(HttpResponse.json(identityProblem(status, code), { status })))
             )
 
             expect(await service.register(ADA_REGISTRATION)).toEqual(fail(expectedFailure))
@@ -128,7 +133,7 @@ describe('createHttpSessionMethods', () => {
             identityApiServer.use(
                 identityApi.post('/accounts', ({ response }) =>
                     response(400).json({
-                        ...problem(400, 'invalid-input'),
+                        ...identityProblem(400, 'invalid-input'),
                         fields: { username: { rule: 'username-too-short', limits: { minimum: 3 } } }
                     })
                 )
@@ -142,7 +147,7 @@ describe('createHttpSessionMethods', () => {
         it('given a blocked email, when the person registers, then the refusal carries the moment the block ends', async () => {
             identityApiServer.use(
                 identityApi.post('/accounts', ({ response }) =>
-                    response(429).json(problem(429, 'too-many-attempts'), { headers: { 'Retry-After': '60' } })
+                    response(429).json(identityProblem(429, 'too-many-attempts'), { headers: { 'Retry-After': '60' } })
                 )
             )
 
