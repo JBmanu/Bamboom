@@ -8,6 +8,9 @@ import { translateInvalidInput } from './translateInvalidInput.ts'
 /** A failure as the screens receive it: "too many attempts" always comes with the moment to try again. */
 type ReadFailure<Accepted extends Failure> = Accepted extends Failure<'tooManyAttempts'> ? TooManyAttempts : Accepted
 
+/** A method without form fields can never end with a ValidationFailure, not even an empty one. */
+type FieldValidationFailure<Field extends string> = [Field] extends [never] ? never : ValidationFailure<Field>
+
 /** What one method of the port may end with, besides the failures every call can end with. */
 export type ExpectedFailures<Accepted extends Failure, Field extends string> = {
     readonly failures: readonly Accepted[]
@@ -31,14 +34,14 @@ const readInvalidFields = (body: unknown) => (typeof body === 'object' && body !
 export function readFailure<Accepted extends Failure, Field extends string = never>(
     answer: IdentityAnswer,
     expected: ExpectedFailures<Accepted, Field>
-): ReadFailure<Accepted> | ValidationFailure<Field> | ConnectionFailure {
+): ReadFailure<Accepted> | FieldValidationFailure<Field> | ConnectionFailure {
     const code = readProblemCode(answer.body)
     if (code === undefined) return answer.status >= FIRST_SERVER_ERROR_STATUS ? failures.serverFailure : failures.unexpectedResponse
     if (code === failures.serverFailure.code) return failures.serverFailure
 
     if (code === INVALID_INPUT_CODE) {
-        const formFields = expected.formFields ?? []
-        return translateInvalidInput(readInvalidFields(answer.body), formFields) ?? failures.unexpectedResponse
+        const validationFailure = translateInvalidInput(readInvalidFields(answer.body), expected.formFields ?? [])
+        return validationFailure === undefined ? failures.unexpectedResponse : (validationFailure as FieldValidationFailure<Field>)
     }
 
     const acceptedFailure = expected.failures.find((failure) => failure.code === code)
