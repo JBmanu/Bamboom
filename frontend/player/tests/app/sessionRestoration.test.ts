@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { inject } from 'vue'
 import { HOME_PATH } from '../../src/app/router/appRoutes.ts'
-import { createFakeAuthService } from '../../src/player-identity/api/fakeAuthService.ts'
+import { createFakeAuthService } from '../../src/player-identity/api/services/fakeAuthService.ts'
 import { failures } from '../../src/player-identity/errors/failures.ts'
 import { authServiceKey } from '../../src/player-identity/index.ts'
 import { LOGIN_PATH } from '../../src/player-identity/routePaths.ts'

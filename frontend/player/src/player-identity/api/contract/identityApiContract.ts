@@ -3,12 +3,147 @@
  * Do not make direct changes to the file.
  */
 
-export type paths = Record<string, never>;
+export interface paths {
+    "/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who is signed in.
+         * @description Nobody signed in is an answer, not a failure. A missing or ended session answers `player` null.
+         */
+        get: operations["fetchCurrentPlayer"];
+        put?: never;
+        /** Signs in with an email and a password. */
+        post: operations["logIn"];
+        /** Signs out. Signing out with no session is not a failure. */
+        delete: operations["logOut"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Creates an account and signs the person in. */
+        post: operations["register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/password-reset/code-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sends a reset code to the email, if an account uses it.
+         * @description The answer is the same whether the email is registered or not, cookie included.
+         */
+        post: operations["requestResetCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/password-reset/code-confirmations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirms the code of the reset held by the reset cookie.
+         * @description No reset in progress is answered like a wrong code. An expired code is told as expired, even while blocked.
+         */
+        post: operations["confirmResetCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/password-reset/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sets the new password of a reset whose code was confirmed. It does not sign the person in. */
+        put: operations["setNewPassword"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/google/pending-profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The profile Google handed over, still waiting for a nickname.
+         * @description Nobody waiting is an answer, not a failure.
+         */
+        get: operations["fetchPendingGoogleProfile"];
+        put?: never;
+        post?: never;
+        /** Forgets the pending profile. Having none is not a failure. */
+        delete: operations["cancelGoogleProfile"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/google/pending-profile/completion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chooses the nickname of the pending profile, creates the account and signs the person in. */
+        post: operations["completeGoogleProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+}
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /** @description The stable code of every failure the service can answer with. */
-        ErrorCode: "invalid-credentials" | "email-already-registered" | "username-already-taken" | "password-too-common" | "reset-code-invalid" | "reset-code-expired" | "reset-not-confirmed" | "reset-proof-expired" | "google-sign-in-cancelled" | "too-many-attempts" | "session-expired" | "server-failure";
+        ErrorCode: "invalid-credentials" | "email-already-registered" | "username-already-taken" | "password-too-common" | "reset-code-invalid" | "reset-code-expired" | "reset-not-confirmed" | "reset-proof-expired" | "google-sign-in-cancelled" | "too-many-attempts" | "invalid-input" | "session-expired" | "server-failure";
         /** @description An RFC 9457 Problem Details document with the stable code of the failure. */
         Problem: {
             /**
@@ -23,6 +158,40 @@ export interface components {
             detail?: string;
             code: components["schemas"]["ErrorCode"];
         };
+        /** @description The rule a field broke. Clients turn it into their own message. */
+        ValidationRule: "required" | "email-invalid" | "username-too-short" | "username-too-long" | "username-characters" | "password-too-short" | "password-too-long" | "code-length" | "code-digits-only";
+        /** @description The first rule a field broke, with the numbers of that rule. */
+        FieldViolation: {
+            rule: components["schemas"]["ValidationRule"];
+            limits?: {
+                minimum?: number;
+                maximum?: number;
+                length?: number;
+            };
+        };
+        /** @description Who is signed in. */
+        Player: {
+            username: string;
+            /** Format: email */
+            email: string;
+        };
+        /** @description The profile Google handed over, waiting for a nickname. */
+        PendingGoogleProfile: {
+            /** Format: email */
+            email: string;
+        };
+        /**
+         * Format: email
+         * @description Compared without letter case. Surrounding spaces are removed.
+         */
+        Email: string;
+        /** @description Compared without letter case. Surrounding spaces are removed. */
+        Username: string;
+        /** @description The password being chosen. Spaces are part of it. */
+        NewPassword: string;
+        /** @description The password typed at the login. Only its presence is checked, so the rules can change without locking people out. */
+        TypedPassword: string;
+        ResetCode: string;
     };
     responses: {
         /** @description The email is blocked for a while. */
@@ -38,14 +207,423 @@ export interface components {
                 };
             };
         };
+        /** @description One or more fields break their rules. */
+        InvalidInput: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"] & {
+                    /** @constant */
+                    code: "invalid-input";
+                    /** @description One entry for each invalid field, named as in the request body. */
+                    fields: {
+                        [key: string]: components["schemas"]["FieldViolation"];
+                    };
+                };
+            };
+        };
+        /** @description The password is too common or contains the username or the name of the service. */
+        PasswordTooCommon: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"] & {
+                    /** @constant */
+                    code: "password-too-common";
+                };
+            };
+        };
+        /** @description The session or the pending profile is missing or over. */
+        SessionExpired: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"] & {
+                    /** @constant */
+                    code: "session-expired";
+                };
+            };
+        };
+        /** @description The service failed while handling a valid request. */
+        ServerFailure: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"] & {
+                    /** @constant */
+                    code: "server-failure";
+                };
+            };
+        };
     };
     parameters: never;
     requestBodies: never;
     headers: {
         /** @description Whole seconds to wait before the same email may try again. */
         RetryAfter: number;
+        /** @description Sets or clears `__Host-session` (`HttpOnly`, `Secure`, `SameSite=Strict`, path `/`). */
+        SessionCookie: string;
+        /** @description Sets or clears `__Secure-password-reset` (`HttpOnly`, `Secure`, `SameSite=Strict`, path `/api/identity/password-reset`). */
+        PasswordResetCookie: string;
     };
     pathItems: never;
 }
 export type $defs = Record<string, never>;
-export type operations = Record<string, never>;
+export interface operations {
+    fetchCurrentPlayer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The signed-in player, or null. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        player: components["schemas"]["Player"] | null;
+                    };
+                };
+            };
+            500: components["responses"]["ServerFailure"];
+        };
+    };
+    logIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    email: components["schemas"]["Email"];
+                    password: components["schemas"]["TypedPassword"];
+                };
+            };
+        };
+        responses: {
+            /** @description Signed in. */
+            200: {
+                headers: {
+                    "Set-Cookie": components["headers"]["SessionCookie"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Player"];
+                };
+            };
+            400: components["responses"]["InvalidInput"];
+            /** @description The email or the password is wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @constant */
+                        code: "invalid-credentials";
+                    };
+                };
+            };
+            429: components["responses"]["TooManyAttempts"];
+            500: components["responses"]["ServerFailure"];
+        };
+    };
+    logOut: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signed out; the session cookie is cleared. */
+            204: {
+                headers: {
+                    "Set-Cookie": components["headers"]["SessionCookie"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            500: components["responses"]["ServerFailure"];
+        };
+    };
+    register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    username: components["schemas"]["Username"];
+                    email: components["schemas"]["Email"];
+                    password: components["schemas"]["NewPassword"];
+                };
+            };
+        };
+        responses: {
+            /** @description The account exists and the person is signed in. */
+            201: {
+                headers: {
+                    "Set-Cookie": components["headers"]["SessionCookie"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Player"];
+                };
+            };
+            400: components["responses"]["InvalidInput"];
+            /** @description The email or the username belongs to another account. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @enum {unknown} */
+                        code: "email-already-registered" | "username-already-taken";
+                    };
+                };
+            };
+            422: components["responses"]["PasswordTooCommon"];
+            429: components["responses"]["TooManyAttempts"];
+            500: components["responses"]["ServerFailure"];
+        };
+    };
+    requestResetCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    email: components["schemas"]["Email"];
+                };
+            };
+        };
+        responses: {
+            /** @description The request is taken; a code is on its way if the email is registered. */
+            202: {
+                headers: {
+                    "Set-Cookie": components["headers"]["PasswordResetCookie"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Whole seconds before the same email may ask for another code. */
+                        resendAfterSeconds: number;
+                    };
+                };
+            };
+            400: components["responses"]["InvalidInput"];
+            429: components["responses"]["TooManyAttempts"];
+            500: components["responses"]["ServerFailure"];
+        };
+    };
+    confirmResetCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: components["schemas"]["ResetCode"];
+                };
+            };
+        };
+        responses: {
+            /** @description The code is right; the reset cookie now proves it for a short time. */
+            204: {
+                headers: {
+                    "Set-Cookie": components["headers"]["PasswordResetCookie"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["InvalidInput"];
+            /** @description The code is too old. A new one must be requested. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @constant */
+                        code: "reset-code-expired";
+                    };
+                };
+            };
+            /** @description The code is wrong, or no reset is in progress. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @constant */
+                        code: "reset-code-invalid";
+                    };
+                };
+            };
+            429: components["responses"]["TooManyAttempts"];
+            500: components["responses"]["ServerFailure"];
+        };
+    };
+    setNewPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    password: components["schemas"]["NewPassword"];
+                };
+            };
+        };
+        responses: {
+            /** @description The password is changed; the reset cookie is cleared. */
+            204: {
+                headers: {
+                    "Set-Cookie": components["headers"]["PasswordResetCookie"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["InvalidInput"];
+            /** @description No confirmed reset is in progress. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @constant */
+                        code: "reset-not-confirmed";
+                    };
+                };
+            };
+            /** @description The time to choose a new password is over. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @constant */
+                        code: "reset-proof-expired";
+                    };
+                };
+            };
+            422: components["responses"]["PasswordTooCommon"];
+            500: components["responses"]["ServerFailure"];
+        };
+    };
+    fetchPendingGoogleProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The pending profile, or null. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        profile: components["schemas"]["PendingGoogleProfile"] | null;
+                    };
+                };
+            };
+            500: components["responses"]["ServerFailure"];
+        };
+    };
+    cancelGoogleProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Nothing is pending any more. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            500: components["responses"]["ServerFailure"];
+        };
+    };
+    completeGoogleProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    username: components["schemas"]["Username"];
+                };
+            };
+        };
+        responses: {
+            /** @description The account exists and the person is signed in. */
+            201: {
+                headers: {
+                    "Set-Cookie": components["headers"]["SessionCookie"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Player"];
+                };
+            };
+            400: components["responses"]["InvalidInput"];
+            401: components["responses"]["SessionExpired"];
+            /** @description The username belongs to another account. The profile stays pending. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"] & {
+                        /** @constant */
+                        code: "username-already-taken";
+                    };
+                };
+            };
+            500: components["responses"]["ServerFailure"];
+        };
+    };
+}

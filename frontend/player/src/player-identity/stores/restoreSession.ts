@@ -1,4 +1,4 @@
-import type { AuthService } from '../api/authService.ts'
+import type { AuthService } from '../api/services/authService.ts'
 import type { useSessionStore } from './useSessionStore.ts'
 
 /** Only what restoring needs from the store: the function cannot touch anything else. */

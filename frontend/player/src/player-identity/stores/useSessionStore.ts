@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import type { Player } from '../api/authService.ts'
+import type { Player } from '../api/services/authService.ts'
 import { clearSignedInHint, saveSignedInHint } from './signedInHint.ts'
 
 export const sessionStatuses = { signedIn: 'signedIn', signedOut: 'signedOut', restoring: 'restoring' } as const

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { fail } from '../../../src/player-identity/errors/result'
-import { failures } from '../../../src/player-identity/errors/failures.ts'
-import { createUnavailableAuthService } from '../../../src/player-identity/api/unavailableAuthService.ts'
-import { portMethodNames } from './authServiceContract.ts'
+import { fail } from '../../../../src/player-identity/errors/result.ts'
+import { failures } from '../../../../src/player-identity/errors/failures.ts'
+import { createUnavailableAuthService } from '../../../../src/player-identity/api/services/unavailableAuthService.ts'
+import { portMethodNames } from '../authServiceContract.ts'
 
 describe('createUnavailableAuthService', () => {
     it.each(portMethodNames)('answers %s with a server failure', async (methodName) => {

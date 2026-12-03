@@ -2,7 +2,7 @@ import { afterEach } from 'vitest'
 import { createMemoryHistory } from 'vue-router'
 import { createPlayerApp } from '../../src/app/createPlayerApp'
 import { useResetFlowStore, useSessionStore } from '../../src/player-identity'
-import { AuthService } from '../../src/player-identity/api/authService.ts'
+import { AuthService } from '../../src/player-identity/api/services/authService.ts'
 import { NEW_PASSWORD_PATH } from '../../src/player-identity/routePaths.ts'
 import { waitForPageSwap } from './waitForPageSwap.ts'
 

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { contractFixtures } from '../api/authServiceContract.ts'
 import { failures } from '../../../src/player-identity/errors/failures.ts'
 import { restoreSession } from '../../../src/player-identity/stores/restoreSession.ts'
-import { createFakeAuthService } from '../../../src/player-identity/api/fakeAuthService.ts'
+import { createFakeAuthService } from '../../../src/player-identity/api/services/fakeAuthService.ts'
 import { sessionStatuses, useSessionStore } from '../../../src/player-identity/stores/useSessionStore.ts'
 import { clearSignedInHint, readSignedInHint, saveSignedInHint } from '../../../src/player-identity/stores/signedInHint.ts'
 

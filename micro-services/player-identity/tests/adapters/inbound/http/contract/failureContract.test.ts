@@ -4,7 +4,7 @@ import type { Failure } from '../../../../../src/domain/shared/failures.ts'
 
 type ContractErrorCode = components['schemas']['ErrorCode']
 type DomainCode = Failure['code']
-type AdapterOnlyCode = 'session-expired' | 'server-failure'
+type AdapterOnlyCode = 'session-expired' | 'server-failure' | 'invalid-input'
 
 describe('the domain failures against the identity contract', () => {
     it('given the contract without the adapter-only codes, when it is compared with the domain failures, then both have the same codes', () => {

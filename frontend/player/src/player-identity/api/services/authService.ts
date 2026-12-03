@@ -1,7 +1,7 @@
-import { failures, type TooManyAttempts } from '../errors/failures'
-import type { Result } from '../errors/result'
-import type { ValidationFailure } from '../errors/validationFailure'
-import type { FormValues } from '../schemas/formSchemas'
+import { failures, type TooManyAttempts } from '../../errors/failures.ts'
+import type { Result } from '../../errors/result.ts'
+import type { ValidationFailure } from '../../errors/validationFailure.ts'
+import type { FormValues } from '../../schemas/formSchemas.ts'
 
 /** Who is signed in, as the screens need to know it. */
 export type Player = {

@@ -1,4 +1,5 @@
 import { isSupportedLanguage, type Language } from './language/languageConstants.ts'
+import { convertKebabToCamelCase } from '../utils/caseConversion.ts'
 
 /** What import.meta.glob(‘/src//vocabulary/.ts’) returns: a lazy loader per file. */
 export type VocabularyLoaders = Record<string, () => Promise<unknown>>
@@ -9,7 +10,6 @@ const COMMON_NAMESPACE = 'common'
 const NAMELESS_FOLDERS = new Set(['.', '..'])
 const COMMON_VOCABULARY_PATH = /^\.\/vocabulary\/([^/.]+)\.[jt]s$/ // ./vocabulary/<language>.ts, next to this file
 const MODULE_VOCABULARY_PATH = /([^/]+)\/vocabulary\/([^/.]+)\.[jt]s$/ // <module>/vocabulary/<language>.ts
-const kebabToCamelCase = (kebab: string) => kebab.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase())
 
 const commonVocabularyLoaders: VocabularyLoaders = import.meta.glob('./vocabulary/*.ts')
 
@@ -37,7 +37,7 @@ export function groupVocabularyFilesByLanguage(moduleLoaders: VocabularyLoaders)
                 `"${path}" does not say which folder it comes from. Write the glob from the root of the app: import.meta.glob('/src/*/vocabulary/*.ts')`
             )
         }
-        addFile(kebabToCamelCase(folder), language, { path, loadFile })
+        addFile(convertKebabToCamelCase(folder), language, { path, loadFile })
     }
     return filesByLanguage
 }

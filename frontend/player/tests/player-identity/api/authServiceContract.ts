@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { type AuthService, googleSignInStatuses } from '../../../src/player-identity/api/authService.ts'
+import { type AuthService, googleSignInStatuses } from '../../../src/player-identity/api/services/authService.ts'
 import { failures } from '../../../src/player-identity/errors/failures.ts'
 import { fail, succeed } from '../../../src/player-identity/errors/result.ts'
 

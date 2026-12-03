@@ -1,5 +1,5 @@
-import { failures, tooManyAttemptsUntil } from '../errors/failures.ts'
-import { fail, type Result, succeed } from '../errors/result.ts'
+import { failures, tooManyAttemptsUntil } from '../../errors/failures.ts'
+import { fail, type Result, succeed } from '../../errors/result.ts'
 import { type AuthService, type ConnectionFailure, type GoogleSignInOutcome, googleSignInStatuses, type Player } from './authService.ts'
 
 const COMMON_PASSWORDS = new Set(['password', '12345678', '123456789', 'qwerty123', 'password1', 'iloveyou'])
