@@ -4,12 +4,13 @@ import type { AuthService, PendingGoogleProfile } from '../services/authService.
 import { readFailure } from './readFailure.ts'
 import { readPlayer } from './readPlayer.ts'
 import { sendIdentityRequest, type IdentityConnection } from './sendIdentityRequest.ts'
+import { readBodyField } from './readBodyField.ts'
 
 /** `null` means nobody is waiting; `undefined` means the body is not the one of the contract. */
 function readPendingGoogleProfile(body: unknown): PendingGoogleProfile | null | undefined {
-    if (typeof body !== 'object' || body === null || !('profile' in body)) return undefined
-    if (body.profile === null) return null
-    const { email } = (body.profile ?? {}) as Record<string, unknown>
+    const profile = readBodyField(body, 'profile')
+    if (profile === null) return null
+    const email = readBodyField(profile, 'email')
     return typeof email === 'string' ? { email } : undefined
 }
 
