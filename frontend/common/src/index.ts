@@ -30,5 +30,16 @@ export { useTheme } from './theme/useTheme'
 export { RASTER_EXTENSIONS, isRasterFile } from './images/rasterFormats'
 export type { Picture } from './images/picture'
 
+// --- ICONS ---
+export { EmailFieldIcon } from './icons/accessIcons'
+export { PasswordFieldIcon } from './icons/accessIcons'
+export { AccountIcon } from './icons/accessIcons'
+export { ResetCodeFieldIcon } from './icons/accessIcons'
+export { SubmitIcon } from './icons/accessIcons'
+export { SendCodeIcon } from './icons/accessIcons'
+export { SaveNewPasswordIcon } from './icons/accessIcons'
+export { GoogleLogoIcon } from './icons/accessIcons'
+export { LoginHintArrowIcon } from './icons/accessIcons'
+
 // --- UTILS ---
 export { convertCamelToKebabCase, convertKebabToCamelCase } from './utils/caseConversion'
