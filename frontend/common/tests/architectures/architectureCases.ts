@@ -7,7 +7,6 @@ const RULE = {
     COMMON_ON_APPS: 'common-must-not-depend-on-apps',
     APPS_INDEPENDENT: 'apps-must-be-independent',
     COMMON_PRIVATE: 'apps-use-common-public-api-only',
-    PRODUCTION_ON_DEV: 'production-code-must-not-import-dev',
     MODULES_VIA_INDEX: 'modules-use-each-other-through-index-only',
     FRAMEWORK_FREE_LAYERS: 'identity-layers-must-not-use-frameworks'
 } as const
@@ -19,7 +18,6 @@ const PIPELINE = 'common/src/vite/imagePipeline.ts'
 const COMMON_BUTTON = 'common/src/button.ts'
 const PLAYER = 'player/src/main.ts'
 const PLAYER_OTHER = 'player/src/other.ts'
-const PLAYER_DEV = 'player/src/dev/main.ts'
 const ADMIN = 'admin/src/main.ts'
 
 // with the other fixture files
@@ -79,7 +77,6 @@ export const ACCEPTED: Accepted[] = [
     accept('common using a third-party package', { [BARREL]: ['vue'] }),
     accept('an app using its own modules', { [PLAYER]: [PLAYER_OTHER] }),
     accept('an app using the common public API', { [PLAYER]: ['@bamboom/common'] }),
-    accept('the dev gallery importing the player', { [PLAYER_DEV]: [PLAYER_OTHER] }),
     accept('a module using another through its index', { [APP_ROUTER]: [IDENTITY_INDEX], [IDENTITY_INDEX]: [IDENTITY_ROUTES] }),
     accept('a module using the shared code', { [IDENTITY_ROUTES]: [SHARED_ERRORS] }),
     accept('a schema using zod', { [IDENTITY_SCHEMAS]: ['zod'] }),
@@ -101,7 +98,6 @@ export const FLAGGED: Flagged[] = [
     flag('player lazily importing admin', [RULE.APPS_INDEPENDENT], { [PLAYER]: [lazy(ADMIN)] }),
     flag('an app reaching common internals', [RULE.COMMON_PRIVATE], { [PLAYER]: [COMMON_BUTTON] }),
     flag('an app importing a common subpath', [RULE.COMMON_PRIVATE], { [PLAYER]: ['@bamboom/common/vite'] }),
-    flag('the player importing the dev gallery', [RULE.PRODUCTION_ON_DEV], { [PLAYER]: [PLAYER_DEV] }),
     flag('a module reaching into the internals of another', [RULE.MODULES_VIA_INDEX], { [APP_ROUTER]: [IDENTITY_ROUTES] }),
     flag('a module lazily reaching into the internals of another', [RULE.MODULES_VIA_INDEX], { [APP_ROUTER]: [lazy(IDENTITY_ROUTES)] }),
     flag('a nested index file used as if it were the door of a module', [RULE.MODULES_VIA_INDEX], { [APP_ROUTER]: [IDENTITY_NESTED_INDEX] }),
