@@ -19,7 +19,16 @@ describe('the public API', () => {
         'LanguageSwitcher',
         'VCollapseTransition',
         'convertKebabToCamelCase',
-        'convertCamelToKebabCase'
+        'convertCamelToKebabCase',
+        'AccountIcon',
+        'EmailFieldIcon',
+        'GoogleLogoIcon',
+        'LoginHintArrowIcon',
+        'PasswordFieldIcon',
+        'ResetCodeFieldIcon',
+        'SaveNewPasswordIcon',
+        'SendCodeIcon',
+        'SubmitIcon'
     ])('exports %s', (name) => {
         expect(common).toHaveProperty(name)
     })

@@ -2,8 +2,7 @@
 import { ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { VBanner, VButton, VCollapseTransition } from '@bamboom/common'
-import GoogleIcon from '~icons/logos/google-icon'
+import { GoogleLogoIcon, VBanner, VButton, VCollapseTransition } from '@bamboom/common'
 import { googleSignInStatuses } from '../api/services/authService.ts'
 import type { Failure } from '../errors/failures.ts'
 import { COMPLETE_GOOGLE_PROFILE_PATH, LOGIN_PATH } from '../routePaths.ts'
@@ -44,7 +43,9 @@ async function continueWithGoogle() {
             <VBanner variant="error">{{ t(shownFailure.messageKey) }}</VBanner>
         </VCollapseTransition>
         <VButton variant="secondary" :loading="isWaitingForGoogle" class="google-button" @click="continueWithGoogle">
-            <template #start><GoogleIcon aria-hidden="true" /></template>
+            <template #start>
+                <GoogleLogoIcon aria-hidden="true" />
+            </template>
             {{ t('playerIdentity.continueWithGoogle') }}
         </VButton>
     </div>

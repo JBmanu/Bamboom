@@ -1,10 +1,17 @@
 <script setup lang="ts">
-import { VBanner, VButton, VIcon, VPasswordField, VTextField, VCollapseTransition } from '@bamboom/common'
+import {
+    SubmitIcon,
+    EmailFieldIcon,
+    LoginHintArrowIcon,
+    PasswordFieldIcon,
+    VBanner,
+    VButton,
+    VCollapseTransition,
+    VIcon,
+    VPasswordField,
+    VTextField
+} from '@bamboom/common'
 import { I18nT, useI18n } from 'vue-i18n'
-import LeafIcon from '~icons/ph/leaf'
-import LockIcon from '~icons/ph/lock-fill'
-import BambooIcon from '~icons/withicons/bamboo-solid'
-import PointUpArrowIcon from '~icons/ph/arrow-bend-right-up-bold'
 import { useTemplateRef } from 'vue'
 import { useSchemaForm } from '../forms/useSchemaForm.ts'
 import AuthPageHeader from '../components/AuthPageHeader.vue'
@@ -68,7 +75,7 @@ const { form, serverFailure, isSubmitting, submitUnlessWaiting, translateFirstEr
             <form.Field v-slot="{ field }" name="email">
                 <VTextField
                     :label="t('playerIdentity.login.emailLabel')"
-                    :icon="LeafIcon"
+                    :icon="EmailFieldIcon"
                     name="email"
                     type="email"
                     autocomplete="email"
@@ -81,7 +88,7 @@ const { form, serverFailure, isSubmitting, submitUnlessWaiting, translateFirstEr
             <form.Field v-slot="{ field }" name="password">
                 <VPasswordField
                     :label="t('playerIdentity.login.passwordLabel')"
-                    :icon="LockIcon"
+                    :icon="PasswordFieldIcon"
                     name="password"
                     autocomplete="current-password"
                     :model-value="field.state.value"
@@ -95,13 +102,15 @@ const { form, serverFailure, isSubmitting, submitUnlessWaiting, translateFirstEr
             </RouterLink>
             <VButton type="submit" :loading="isSubmitting" class="auth-submit">
                 {{ t('playerIdentity.login.submit') }}
-                <template #end><VIcon :icon="BambooIcon" /></template>
+                <template #end>
+                    <VIcon :icon="SubmitIcon" />
+                </template>
             </VButton>
         </form>
 
         <p class="-mt-3 flex items-end justify-center gap-1 text-sm font-medium text-link">
             <span class="-rotate-3">{{ t('playerIdentity.login.botFreeNote') }}</span>
-            <VIcon :icon="PointUpArrowIcon" class="size-6" />
+            <VIcon :icon="LoginHintArrowIcon" class="size-6" />
         </p>
 
         <GoogleSignInSection />

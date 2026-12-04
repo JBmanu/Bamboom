@@ -2,11 +2,7 @@
 import { nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { I18nT, useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { VBanner, VButton, VCollapseTransition, VIcon, VTextField } from '@bamboom/common'
-import GoogleIcon from '~icons/logos/google-icon'
-import LeafIcon from '~icons/ph/leaf'
-import UserIcon from '~icons/ph/user-fill'
-import BambooIcon from '~icons/withicons/bamboo-solid'
+import { SubmitIcon, AccountIcon, EmailFieldIcon, GoogleLogoIcon, VBanner, VButton, VCollapseTransition, VIcon, VTextField } from '@bamboom/common'
 import AuthPageHeader from '../components/AuthPageHeader.vue'
 import OrDivider from '../components/OrDivider.vue'
 import { failures } from '../errors/failures.ts'
@@ -71,7 +67,7 @@ async function cancelProfileAndGoTo(path: string) {
     <div class="auth-page">
         <FlankingLeaves>
             <div class="flex size-16 items-center justify-center rounded-full bg-white shadow-md" aria-hidden="true">
-                <GoogleIcon class="size-8" />
+                <GoogleLogoIcon class="size-8" />
             </div>
         </FlankingLeaves>
 
@@ -94,7 +90,7 @@ async function cancelProfileAndGoTo(path: string) {
                 <form.Field v-slot="{ field }" name="username">
                     <VTextField
                         :label="t('playerIdentity.completeGoogleProfile.nicknameLabel')"
-                        :icon="UserIcon"
+                        :icon="AccountIcon"
                         name="username"
                         type="text"
                         autocomplete="nickname"
@@ -108,7 +104,7 @@ async function cancelProfileAndGoTo(path: string) {
                 <!-- Shown, not part of the form values: Google already vouched for it. -->
                 <VTextField
                     :label="t('playerIdentity.completeGoogleProfile.emailLabel')"
-                    :icon="LeafIcon"
+                    :icon="EmailFieldIcon"
                     type="email"
                     :model-value="pendingEmail"
                     readonly
@@ -119,7 +115,7 @@ async function cancelProfileAndGoTo(path: string) {
                 <VButton type="submit" :loading="isSubmitting" class="auth-submit">
                     {{ t('playerIdentity.completeGoogleProfile.submit') }}
                     <template #end>
-                        <VIcon :icon="BambooIcon" />
+                        <VIcon :icon="SubmitIcon" />
                     </template>
                 </VButton>
             </form>
@@ -128,7 +124,7 @@ async function cancelProfileAndGoTo(path: string) {
         <OrDivider :label="t('playerIdentity.orDivider')" />
         <VButton variant="secondary" @click="cancelProfileAndGoTo(REGISTER_PATH)">
             <template #start>
-                <VIcon :icon="UserIcon" />
+                <VIcon :icon="AccountIcon" />
             </template>
             {{ t('playerIdentity.completeGoogleProfile.useAnotherEmail') }}
         </VButton>

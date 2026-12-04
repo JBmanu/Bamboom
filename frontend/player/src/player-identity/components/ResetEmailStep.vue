@@ -1,9 +1,7 @@
 <script setup lang="ts">
-import { VBanner, VButton, VTextField, VIcon, VCollapseTransition } from '@bamboom/common'
+import { EmailFieldIcon, SendCodeIcon, VBanner, VButton, VCollapseTransition, VIcon, VTextField } from '@bamboom/common'
 import { useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import LeafIcon from '~icons/ph/leaf'
-import RocketIcon from '~icons/ph/rocket-launch-fill'
 import { useSchemaForm } from '../forms/useSchemaForm.ts'
 import { formSchemas } from '../schemas/formSchemas.ts'
 import { useResetFlowStore } from '../stores/useResetFlowStore.ts'
@@ -43,7 +41,7 @@ const { form, serverFailure, isSubmitting, submitUnlessWaiting, translateFirstEr
         <form.Field v-slot="{ field }" name="email">
             <VTextField
                 :label="t('playerIdentity.forgotPassword.emailStep.emailLabel')"
-                :icon="LeafIcon"
+                :icon="EmailFieldIcon"
                 name="email"
                 type="email"
                 autocomplete="email"
@@ -55,7 +53,9 @@ const { form, serverFailure, isSubmitting, submitUnlessWaiting, translateFirstEr
         </form.Field>
         <VButton type="submit" :loading="isSubmitting" class="auth-submit">
             {{ t('playerIdentity.forgotPassword.emailStep.submit') }}
-            <template #end><VIcon :icon="RocketIcon" /></template>
+            <template #end>
+                <VIcon :icon="SendCodeIcon" />
+            </template>
         </VButton>
     </form>
 </template>
