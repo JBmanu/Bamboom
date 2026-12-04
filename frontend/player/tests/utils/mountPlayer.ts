@@ -5,6 +5,7 @@ import { useResetFlowStore, useSessionStore } from '../../src/player-identity'
 import { AuthService } from '../../src/player-identity/api/services/authService.ts'
 import { NEW_PASSWORD_PATH } from '../../src/player-identity/routePaths.ts'
 import { waitForPageSwap } from './waitForPageSwap.ts'
+import { ADA, ADA_PLAYER } from './testAccounts.ts'
 
 type PlayerApp = Awaited<ReturnType<typeof createPlayerApp>>
 
@@ -37,13 +38,12 @@ export async function mountPlayer(startPath = '/', { authService, waitsForFirstP
 
 /** Signs the person in, then opens `path`: what a successful login will do. */
 export async function signInAndOpen(app: PlayerApp, path: string) {
-    const ada = { username: 'ada', email: 'ada@example.com' }
-    useSessionStore(app.config.globalProperties.$pinia).startSession(ada)
+    useSessionStore(app.config.globalProperties.$pinia).startSession(ADA_PLAYER)
     await app.config.globalProperties.$router.push(path)
 }
 
 /** Takes the reset flow to the confirmed code, then opens the new password page: what the code step does on success. */
-export async function openNewPasswordPage(app: PlayerApp, resetEmail = 'ada@example.com') {
+export async function openNewPasswordPage(app: PlayerApp, resetEmail = ADA.email) {
     const resetFlow = useResetFlowStore(app.config.globalProperties.$pinia)
     resetFlow.markCodeRequested(resetEmail, Date.now())
     resetFlow.markCodeConfirmed()

@@ -5,6 +5,7 @@ import { authServiceKey, useSessionStore } from '../../src/player-identity/index
 import { LOGIN_PATH } from '../../src/player-identity/routePaths.ts'
 import { createServiceWithPlayerSignedIn } from '../utils/createServiceWithPlayerSignedIn.ts'
 import { mountPlayer } from '../utils/mountPlayer.ts'
+import { ADA_FROM_GOOGLE } from '../utils/testAccounts.ts'
 
 describe('session expiry in the app', () => {
     it('signs the person out and sends them to the login when the session expires mid-session', async () => {
@@ -14,7 +15,7 @@ describe('session expiry in the app', () => {
         expect(session.isSignedIn).toBe(true) // precondition: the person starts inside
 
         // The only call of the port that can say "session expired" today: a Google sign-up that is no longer pending.
-        await authService?.completeGoogleProfile({ username: 'ada_g' })
+        await authService?.completeGoogleProfile({ username: ADA_FROM_GOOGLE.username })
 
         await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(LOGIN_PATH))
         expect(session.status).toBe('signedOut')

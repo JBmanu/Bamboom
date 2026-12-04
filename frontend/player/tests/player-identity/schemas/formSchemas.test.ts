@@ -2,9 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { fail, succeed } from '../../../src/player-identity/errors/result'
 import { formSchemas } from '../../../src/player-identity/schemas/formSchemas'
 import { validateInput } from '../../../src/player-identity/schemas/validateInput'
-
-const validEmail = 'ada@example.com'
-const validPassword = 'correct-horse-9'
+import { ADA, ADA_CREDENTIALS } from '../../utils/testAccounts.ts'
 
 /** The failure of one invalid field, as the screen receives it. */
 const invalidField = (field: string, messageKey: string, values: Record<string, number> = {}) =>
@@ -25,13 +23,13 @@ describe('email (checked in the log-in form)', () => {
         expect(
             validateInput(formSchemas.logIn, {
                 email,
-                password: validPassword
+                password: ADA.password
             })
         ).toEqual(invalidField('email', messageKey))
     })
 
     it('accepts a valid address', () => {
-        expect(validateInput(formSchemas.logIn, { email: validEmail, password: validPassword }).ok).toBe(true)
+        expect(validateInput(formSchemas.logIn, ADA_CREDENTIALS).ok).toBe(true)
     })
 })
 
@@ -39,16 +37,16 @@ describe('log-in password', () => {
     it('only has to be present: a short or old password must still be able to log in', () => {
         expect(
             validateInput(formSchemas.logIn, {
-                email: validEmail,
+                email: ADA.email,
                 password: 'x'
             })
-        ).toEqual(succeed({ email: validEmail, password: 'x' }))
+        ).toEqual(succeed({ email: ADA.email, password: 'x' }))
     })
 
     it('is required', () => {
         expect(
             validateInput(formSchemas.logIn, {
-                email: validEmail,
+                email: ADA.email,
                 password: ''
             })
         ).toEqual(invalidField('password', 'required'))
@@ -60,8 +58,8 @@ describe('username (checked in the registration form)', () => {
         expect(
             validateInput(formSchemas.register, {
                 username,
-                email: validEmail,
-                password: validPassword
+                email: ADA.email,
+                password: ADA.password
             }).ok
         ).toBe(true)
     })
@@ -75,7 +73,7 @@ describe('username (checked in the registration form)', () => {
         ['ada-lovelace', 'usernameCharacters', {}],
         ['àda', 'usernameCharacters', {}]
     ])('rejects "%s" with %s', (username, messageKey, values) => {
-        expect(validateInput(formSchemas.register, { username, email: validEmail, password: validPassword })).toEqual(
+        expect(validateInput(formSchemas.register, { username, email: ADA.email, password: ADA.password })).toEqual(
             invalidField('username', messageKey, values)
         )
     })
@@ -83,18 +81,18 @@ describe('username (checked in the registration form)', () => {
     it('trims the spaces around it', () => {
         const result = validateInput(formSchemas.register, {
             username: ' ada ',
-            email: validEmail,
-            password: validPassword
+            email: ADA.email,
+            password: ADA.password
         })
 
-        expect(result).toEqual(succeed({ username: 'ada', email: validEmail, password: validPassword }))
+        expect(result).toEqual(succeed({ username: 'ada', email: ADA.email, password: ADA.password }))
     })
 })
 
 describe('new password (checked in the registration form)', () => {
     it.each(['abcdefgh', 'a'.repeat(128), '  spaces are fine  '])('accepts "%s" and keeps it as typed', (password) => {
-        expect(validateInput(formSchemas.register, { username: 'ada', email: validEmail, password })).toEqual(
-            succeed({ username: 'ada', email: validEmail, password })
+        expect(validateInput(formSchemas.register, { username: 'ada', email: ADA.email, password })).toEqual(
+            succeed({ username: 'ada', email: ADA.email, password })
         )
     })
 
@@ -103,7 +101,7 @@ describe('new password (checked in the registration form)', () => {
         ['abcdefg', 'passwordTooShort', { minimum: 8 }],
         ['a'.repeat(129), 'passwordTooLong', { maximum: 128 }]
     ])('rejects "%s" with %s', (password, messageKey, values) => {
-        expect(validateInput(formSchemas.register, { username: 'ada', email: validEmail, password })).toEqual(
+        expect(validateInput(formSchemas.register, { username: 'ada', email: ADA.email, password })).toEqual(
             invalidField('password', messageKey, values)
         )
     })
@@ -111,7 +109,7 @@ describe('new password (checked in the registration form)', () => {
 
 describe('code request form', () => {
     it('asks for the email only', () => {
-        expect(validateInput(formSchemas.codeRequest, { email: validEmail })).toEqual(succeed({ email: validEmail }))
+        expect(validateInput(formSchemas.codeRequest, { email: ADA.email })).toEqual(succeed({ email: ADA.email }))
     })
 
     it('rejects an invalid email', () => {
@@ -135,9 +133,9 @@ describe('reset code', () => {
 
 describe('password reset form', () => {
     it('when the password is valid, the form hands over only the password', () => {
-        const result = validateInput(formSchemas.passwordReset, { password: validPassword })
+        const result = validateInput(formSchemas.passwordReset, { password: ADA.password })
 
-        expect(result).toEqual(succeed({ password: validPassword }))
+        expect(result).toEqual(succeed({ password: ADA.password }))
     })
     it('when the password breaks the rules of the registration, the same message is shown', () => {
         const result = validateInput(formSchemas.passwordReset, { password: 'short' })

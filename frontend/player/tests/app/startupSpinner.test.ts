@@ -3,11 +3,10 @@ import { SIGNED_IN_HINT_STORAGE_KEY } from '../../src/player-identity/stores/sig
 import { HOME_PATH } from '../../src/app/router/appRoutes'
 import { LOGIN_PATH } from '../../src/player-identity/routePaths'
 import { createFakeAuthService } from '../../src/player-identity'
-import { contractFixtures } from '../player-identity/api/authServiceContract.ts'
 import { mountPlayer } from '../utils/mountPlayer.ts'
 import { failures } from '../../src/player-identity/errors/failures.ts'
+import { ADA, ADA_CREDENTIALS } from '../utils/testAccounts.ts'
 
-const { account } = contractFixtures
 /** The server answers after this long: the test can look at the page while the session is being restored. */
 const SLOW_SERVER_MS = 50
 
@@ -17,8 +16,8 @@ const findRestoringSpinner = (container: HTMLElement) =>
 
 /** A slow server that still has Ada signed in from a previous visit. */
 async function createSlowServiceWithPlayerSignedIn() {
-    const authService = createFakeAuthService({ accounts: [account], latencyMs: SLOW_SERVER_MS })
-    await authService.logIn({ email: account.email, password: account.password })
+    const authService = createFakeAuthService({ accounts: [ADA], latencyMs: SLOW_SERVER_MS })
+    await authService.logIn(ADA_CREDENTIALS)
     return authService
 }
 
