@@ -5,18 +5,16 @@ import { failures } from '../../../../src/player-identity/errors/failures.ts'
 import { fail, succeed } from '../../../../src/player-identity/errors/result.ts'
 import { sendIdentityRequest } from '../../../../src/player-identity/api/http/sendIdentityRequest.ts'
 import { ANSWER_RECEIVED_AT, identityApi, identityApiServer, testConnection, useIdentityApiServer } from '../../../utils/identityApiServer.ts'
-
-const ADA = { username: 'ada', email: 'ada@example.com' }
-const ADA_CREDENTIALS = { email: 'ada@example.com', password: 'correct-horse-9' }
+import { ADA_CREDENTIALS, ADA_PLAYER } from '../../../utils/testAccounts.ts'
 
 describe('sendIdentityRequest', () => {
     useIdentityApiServer()
 
     it('given the server answers with JSON, when a request is sent, then the answer carries its status, its body and the moment it arrived', async () => {
-        identityApiServer.use(identityApi.get('/session', ({ response }) => response(200).json({ player: ADA })))
+        identityApiServer.use(identityApi.get('/session', ({ response }) => response(200).json({ player: ADA_PLAYER })))
 
         expect(await sendIdentityRequest(testConnection, { method: 'GET', path: '/session' })).toEqual(
-            succeed({ status: 200, body: { player: ADA }, retryAfter: null, receivedAt: ANSWER_RECEIVED_AT })
+            succeed({ status: 200, body: { player: ADA_PLAYER }, retryAfter: null, receivedAt: ANSWER_RECEIVED_AT })
         )
     })
 
@@ -25,7 +23,7 @@ describe('sendIdentityRequest', () => {
         identityApiServer.use(
             identityApi.post('/session', ({ request, response }) => {
                 receivedRequest = request
-                return response(200).json(ADA)
+                return response(200).json(ADA_PLAYER)
             })
         )
 

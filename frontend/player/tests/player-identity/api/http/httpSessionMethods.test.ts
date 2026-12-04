@@ -13,10 +13,7 @@ import {
     testConnection,
     useIdentityApiServer
 } from '../../../utils/identityApiServer.ts'
-
-const ADA = { username: 'ada', email: 'ada@example.com' }
-const ADA_CREDENTIALS = { email: 'ada@example.com', password: 'correct-horse-9' }
-const ADA_REGISTRATION = { username: 'ada', ...ADA_CREDENTIALS }
+import { ADA_PLAYER, ADA_CREDENTIALS, ADA } from '../../../utils/testAccounts.ts'
 
 describe('createHttpSessionMethods', () => {
     useIdentityApiServer()
@@ -24,9 +21,9 @@ describe('createHttpSessionMethods', () => {
 
     describe('fetchCurrentPlayer', () => {
         it('given a signed-in player, when the current player is fetched, then it is that player', async () => {
-            identityApiServer.use(identityApi.get('/session', ({ response }) => response(200).json({ player: ADA })))
+            identityApiServer.use(identityApi.get('/session', ({ response }) => response(200).json({ player: ADA_PLAYER })))
 
-            expect(await service.fetchCurrentPlayer()).toEqual(succeed(ADA))
+            expect(await service.fetchCurrentPlayer()).toEqual(succeed(ADA_PLAYER))
         })
 
         it('given nobody signed in, when the current player is fetched, then the answer is nobody, not a failure', async () => {
@@ -54,11 +51,11 @@ describe('createHttpSessionMethods', () => {
             identityApiServer.use(
                 identityApi.post('/session', async ({ request, response }) => {
                     receivedCredentials = await request.json()
-                    return response(200).json(ADA)
+                    return response(200).json(ADA_PLAYER)
                 })
             )
 
-            expect(await service.logIn(ADA_CREDENTIALS)).toEqual(succeed(ADA))
+            expect(await service.logIn(ADA_CREDENTIALS)).toEqual(succeed(ADA_PLAYER))
             expect(receivedCredentials).toEqual(ADA_CREDENTIALS)
         })
 
@@ -109,12 +106,12 @@ describe('createHttpSessionMethods', () => {
             identityApiServer.use(
                 identityApi.post('/accounts', async ({ request, response }) => {
                     receivedRegistration = await request.json()
-                    return response(201).json(ADA)
+                    return response(201).json(ADA_PLAYER)
                 })
             )
 
-            expect(await service.register(ADA_REGISTRATION)).toEqual(succeed(ADA))
-            expect(receivedRegistration).toEqual(ADA_REGISTRATION)
+            expect(await service.register(ADA)).toEqual(succeed(ADA_PLAYER))
+            expect(receivedRegistration).toEqual(ADA)
         })
 
         it.each([
@@ -126,7 +123,7 @@ describe('createHttpSessionMethods', () => {
                 identityApi.post('/accounts', ({ response }) => response.untyped(HttpResponse.json(identityProblem(status, code), { status })))
             )
 
-            expect(await service.register(ADA_REGISTRATION)).toEqual(fail(expectedFailure))
+            expect(await service.register(ADA)).toEqual(fail(expectedFailure))
         })
 
         it('given a username that breaks a rule, when the person registers, then the failure is under the username field', async () => {
@@ -139,7 +136,7 @@ describe('createHttpSessionMethods', () => {
                 )
             )
 
-            expect(await service.register(ADA_REGISTRATION)).toEqual(
+            expect(await service.register(ADA)).toEqual(
                 fail({ kind: 'validation', fieldMessages: { username: { key: validationMessageKeys.usernameTooShort, values: { minimum: 3 } } } })
             )
         })
@@ -151,7 +148,7 @@ describe('createHttpSessionMethods', () => {
                 )
             )
 
-            expect(await service.register(ADA_REGISTRATION)).toEqual(fail(tooManyAttemptsUntil(ANSWER_RECEIVED_AT + 60_000)))
+            expect(await service.register(ADA)).toEqual(fail(tooManyAttemptsUntil(ANSWER_RECEIVED_AT + 60_000)))
         })
     })
 })

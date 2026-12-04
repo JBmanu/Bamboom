@@ -6,10 +6,7 @@ import { failures } from '../../../../src/player-identity/errors/failures.ts'
 import { fail, succeed } from '../../../../src/player-identity/errors/result.ts'
 import { validationMessageKeys } from '../../../../src/player-identity/schemas/validationMessageKeys.ts'
 import { identityApi, identityApiServer, identityProblem, testConnection, useIdentityApiServer } from '../../../utils/identityApiServer.ts'
-
-const GOOGLE_EMAIL = 'ada.google@example.com'
-const GOOGLE_PROFILE = { username: 'ada_g' }
-const ADA_FROM_GOOGLE = { username: 'ada_g', email: GOOGLE_EMAIL }
+import { ADA_FROM_GOOGLE, GOOGLE_PROFILE } from '../../../utils/testAccounts.ts'
 
 describe('createHttpGoogleProfileMethods', () => {
     useIdentityApiServer()
@@ -24,10 +21,10 @@ describe('createHttpGoogleProfileMethods', () => {
     describe('fetchPendingGoogleProfile', () => {
         it('given a pending profile, when it is fetched, then it is that profile', async () => {
             identityApiServer.use(
-                identityApi.get('/google/pending-profile', ({ response }) => response(200).json({ profile: { email: GOOGLE_EMAIL } }))
+                identityApi.get('/google/pending-profile', ({ response }) => response(200).json({ profile: { email: ADA_FROM_GOOGLE.email } }))
             )
 
-            expect(await service.fetchPendingGoogleProfile()).toEqual(succeed({ email: GOOGLE_EMAIL }))
+            expect(await service.fetchPendingGoogleProfile()).toEqual(succeed({ email: ADA_FROM_GOOGLE.email }))
         })
 
         it('given nobody waiting, when the pending profile is fetched, then the answer is nobody, not a failure', async () => {

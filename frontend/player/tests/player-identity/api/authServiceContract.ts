@@ -2,8 +2,23 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { type AuthService, googleSignInStatuses } from '../../../src/player-identity/api/services/authService.ts'
 import { failures } from '../../../src/player-identity/errors/failures.ts'
 import { fail, succeed } from '../../../src/player-identity/errors/result.ts'
-
-const COMMON_PASSWORD = 'password'
+import {
+    ADA,
+    ADA_CREDENTIALS,
+    ADA_FROM_GOOGLE,
+    ADA_PLAYER,
+    ADA_WRONG_PASSWORD_CREDENTIALS,
+    COMMON_PASSWORD,
+    GRACE,
+    GRACE_CREDENTIALS,
+    GRACE_PLAYER,
+    NEW_PASSWORD,
+    OTHER_NEW_PASSWORD,
+    RESET_CODE,
+    UNKNOWN_EMAIL,
+    WRONG_PASSWORD,
+    WRONG_RESET_CODE
+} from '../../utils/testAccounts.ts'
 
 /** Any code sent: the moment another one may be asked for depends on the adapter and on its clock. */
 const codeSent = succeed({ resendAllowedAt: expect.any(Number) })
@@ -37,21 +52,9 @@ export const portMethodNames = Object.keys({
     cancelGoogleProfile: true
 } satisfies Record<keyof AuthService, true>) as (keyof AuthService)[]
 
-export const contractFixtures: ContractFixtures = {
-    account: { username: 'ada', email: 'ada@example.com', password: 'correct-horse-9' },
-    resetCode: '123456',
-    googleEmail: 'ada.google@example.com'
-}
-
 /** More wrong codes than any sensible limit allows: after this many, the reset must be blocked. */
 const MOST_FAILED_LOG_INS_TO_TRY = 25
 const MOST_WRONG_CODES_TO_TRY = 25
-const WRONG_RESET_CODE = '000000'
-const NEW_PASSWORD = 'brand-new-horse-1'
-const OTHER_NEW_PASSWORD = 'yet-another-horse-2'
-const WRONG_PASSWORD = 'not-the-password'
-const UNKNOWN_EMAIL = 'nobody@example.com'
-export const GOOGLE_USERNAME = 'ada_g'
 
 /**
  * What every AuthService must do, whoever implements it: the fake adapter now, the HTTP adapter on the day of the backend.
@@ -59,15 +62,10 @@ export const GOOGLE_USERNAME = 'ada_g'
  */
 export function describeAuthServiceContract(adapterName: string, createService: (fixtures: ContractFixtures) => AuthService) {
     describe(`AuthService contract: ${adapterName}`, () => {
-        const { account, resetCode, googleEmail } = contractFixtures
-        const ada = { username: account.username, email: account.email }
-        const adaCredentials = { email: account.email, password: account.password }
-        const wrongPasswordCredentials = { email: account.email, password: 'wrongPassword' }
-
         let service: AuthService
 
         beforeEach(() => {
-            service = createService(contractFixtures)
+            service = createService({ account: { ...ADA }, resetCode: RESET_CODE, googleEmail: ADA_FROM_GOOGLE.email })
         })
 
         describe('session', () => {
@@ -76,14 +74,14 @@ export function describeAuthServiceContract(adapterName: string, createService: 
             })
 
             it('signs in with the right credentials and remembers who is signed in', async () => {
-                expect(await service.logIn(adaCredentials)).toEqual(succeed(ada))
-                expect(await service.fetchCurrentPlayer()).toEqual(succeed(ada))
+                expect(await service.logIn(ADA_CREDENTIALS)).toEqual(succeed(ADA_PLAYER))
+                expect(await service.fetchCurrentPlayer()).toEqual(succeed(ADA_PLAYER))
             })
 
             it('refuses a wrong password and stays signed out', async () => {
                 expect(
                     await service.logIn({
-                        email: account.email,
+                        email: ADA.email,
                         password: WRONG_PASSWORD
                     })
                 ).toEqual(fail(failures.invalidCredentials))
@@ -91,14 +89,14 @@ export function describeAuthServiceContract(adapterName: string, createService: 
             })
 
             it('refuses an unknown email with the very same answer as a wrong password', async () => {
-                const wrongPassword = await service.logIn({ email: account.email, password: WRONG_PASSWORD })
-                const unknownEmail = await service.logIn({ email: UNKNOWN_EMAIL, password: account.password })
+                const wrongPassword = await service.logIn({ email: ADA.email, password: WRONG_PASSWORD })
+                const unknownEmail = await service.logIn({ email: UNKNOWN_EMAIL, password: ADA.password })
 
                 expect(unknownEmail).toEqual(wrongPassword)
             })
 
             it('signs out, and signing out again is not a failure', async () => {
-                await service.logIn(adaCredentials)
+                await service.logIn(ADA_CREDENTIALS)
 
                 expect(await service.logOut()).toEqual(succeed(undefined))
                 expect(await service.fetchCurrentPlayer()).toEqual(succeed(undefined))
@@ -108,11 +106,11 @@ export function describeAuthServiceContract(adapterName: string, createService: 
             it('blocks the log-in after too many failed attempts, even with the right password', async () => {
                 const answers = []
                 for (let attempt = 0; attempt < MOST_FAILED_LOG_INS_TO_TRY; attempt++) {
-                    answers.push(await service.logIn(wrongPasswordCredentials))
+                    answers.push(await service.logIn(ADA_WRONG_PASSWORD_CREDENTIALS))
                 }
 
                 expect(answers).toContainEqual(tooManyAttemptsRefusal)
-                expect(await service.logIn(adaCredentials)).toEqual(tooManyAttemptsRefusal)
+                expect(await service.logIn(ADA_CREDENTIALS)).toEqual(tooManyAttemptsRefusal)
                 expect(await service.fetchCurrentPlayer()).toEqual(succeed(undefined))
             })
 
@@ -125,22 +123,22 @@ export function describeAuthServiceContract(adapterName: string, createService: 
                 expect(answers).toContainEqual(tooManyAttemptsRefusal)
             })
             it('signs in with the email written in other letter case, and answers with the registered one', async () => {
-                const upperCaseCredentials = { email: account.email.toUpperCase(), password: account.password }
-                expect(await service.logIn(upperCaseCredentials)).toEqual(succeed(ada))
+                const upperCaseCredentials = { email: ADA.email.toUpperCase(), password: ADA.password }
+                expect(await service.logIn(upperCaseCredentials)).toEqual(succeed(ADA_PLAYER))
             })
 
             it('counts the failed attempts of an email whatever its letter case', async () => {
                 const answers = []
                 for (let attempt = 0; attempt < MOST_FAILED_LOG_INS_TO_TRY; attempt++) {
                     const credentials = {
-                        email: attempt % 2 === 0 ? wrongPasswordCredentials.email : wrongPasswordCredentials.email.toUpperCase(),
-                        password: wrongPasswordCredentials.password
+                        email: attempt % 2 === 0 ? ADA_WRONG_PASSWORD_CREDENTIALS.email : ADA_WRONG_PASSWORD_CREDENTIALS.email.toUpperCase(),
+                        password: ADA_WRONG_PASSWORD_CREDENTIALS.password
                     }
                     answers.push(await service.logIn(credentials))
                 }
 
                 expect(answers).toContainEqual(tooManyAttemptsRefusal)
-                expect(await service.logIn(adaCredentials)).toEqual(tooManyAttemptsRefusal)
+                expect(await service.logIn(ADA_CREDENTIALS)).toEqual(tooManyAttemptsRefusal)
                 expect(await service.fetchCurrentPlayer()).toEqual(succeed(undefined))
             })
         })
@@ -150,23 +148,23 @@ export function describeAuthServiceContract(adapterName: string, createService: 
                 [
                     'a blocked log-in',
                     async () => {
-                        for (let attempt = 0; attempt < MOST_FAILED_LOG_INS_TO_TRY; attempt++) await service.logIn(wrongPasswordCredentials)
-                        return service.logIn(adaCredentials)
+                        for (let attempt = 0; attempt < MOST_FAILED_LOG_INS_TO_TRY; attempt++) await service.logIn(ADA_WRONG_PASSWORD_CREDENTIALS)
+                        return service.logIn(ADA_CREDENTIALS)
                     }
                 ],
                 [
                     'a code asked again right away',
                     async () => {
-                        await service.requestResetCode({ email: account.email })
-                        return service.requestResetCode({ email: account.email })
+                        await service.requestResetCode({ email: ADA.email })
+                        return service.requestResetCode({ email: ADA.email })
                     }
                 ],
                 [
                     'a reset blocked by wrong codes',
                     async () => {
-                        await service.requestResetCode({ email: account.email })
+                        await service.requestResetCode({ email: ADA.email })
                         for (let attempt = 0; attempt < MOST_WRONG_CODES_TO_TRY; attempt++) await service.confirmResetCode({ code: WRONG_RESET_CODE })
-                        return service.confirmResetCode({ code: resetCode })
+                        return service.confirmResetCode({ code: RESET_CODE })
                     }
                 ]
             ])('given %s, when the email tries again, then the refusal names a moment in the future', async (_situation, tryAgain) => {
@@ -182,86 +180,50 @@ export function describeAuthServiceContract(adapterName: string, createService: 
         })
 
         describe('registration', () => {
-            const newcomer = { username: 'grace', email: 'grace@example.com', password: 'another-horse-7' }
             const newcomerWithCapitals = {
-                username: newcomer.username.toUpperCase(),
-                email: newcomer.email.toUpperCase(),
-                password: newcomer.password
+                username: GRACE.username.toUpperCase(),
+                email: GRACE.email.toUpperCase(),
+                password: GRACE.password
             }
-            const newcomerWithCommonPassword = { ...newcomer, password: COMMON_PASSWORD }
+            const newcomerWithCommonPassword = { ...GRACE, password: COMMON_PASSWORD }
 
             it('creates the account and signs the person in', async () => {
-                expect(await service.register(newcomer)).toEqual(
-                    succeed({
-                        username: 'grace',
-                        email: 'grace@example.com'
-                    })
-                )
-                expect(await service.fetchCurrentPlayer()).toEqual(
-                    succeed({
-                        username: 'grace',
-                        email: 'grace@example.com'
-                    })
-                )
+                expect(await service.register(GRACE)).toEqual(succeed(GRACE_PLAYER))
+                expect(await service.fetchCurrentPlayer()).toEqual(succeed(GRACE_PLAYER))
             })
 
             it('lets the new account sign in again later', async () => {
-                await service.register(newcomer)
+                await service.register(GRACE)
                 await service.logOut()
 
-                expect(await service.logIn({ email: newcomer.email, password: newcomer.password })).toEqual(
-                    succeed({ username: 'grace', email: 'grace@example.com' })
-                )
+                expect(await service.logIn(GRACE_CREDENTIALS)).toEqual(succeed(GRACE_PLAYER))
             })
 
             it('refuses an email that is already registered', async () => {
-                expect(
-                    await service.register({
-                        ...newcomer,
-                        email: account.email
-                    })
-                ).toEqual(fail(failures.emailAlreadyRegistered))
+                expect(await service.register({ ...GRACE, email: ADA.email })).toEqual(fail(failures.emailAlreadyRegistered))
             })
 
             it('refuses a username that is already taken', async () => {
-                expect(
-                    await service.register({
-                        ...newcomer,
-                        username: account.username
-                    })
-                ).toEqual(fail(failures.usernameAlreadyTaken))
+                expect(await service.register({ ...GRACE, username: ADA.username })).toEqual(fail(failures.usernameAlreadyTaken))
             })
 
             it('refuses an email that differs from a registered one only by letter case', async () => {
-                expect(
-                    await service.register({
-                        ...newcomer,
-                        email: account.email.toUpperCase()
-                    })
-                ).toEqual(fail(failures.emailAlreadyRegistered))
+                expect(await service.register({ ...GRACE, email: ADA.email.toUpperCase() })).toEqual(fail(failures.emailAlreadyRegistered))
             })
 
             it('refuses a username that differs from a registered one only by letter case', async () => {
-                expect(
-                    await service.register({
-                        ...newcomer,
-                        username: account.username.toUpperCase()
-                    })
-                ).toEqual(fail(failures.usernameAlreadyTaken))
+                expect(await service.register({ ...GRACE, username: ADA.username.toUpperCase() })).toEqual(fail(failures.usernameAlreadyTaken))
             })
 
             it('signs in with the email in lower case after registering it with capital letters', async () => {
                 await service.register(newcomerWithCapitals)
                 await service.logOut()
-                expect(await service.logIn({ email: newcomer.email, password: newcomer.password })).toEqual(
-                    succeed({ username: 'GRACE', email: 'grace@example.com' })
-                )
+                expect(await service.logIn(GRACE_CREDENTIALS)).toEqual(succeed({ username: newcomerWithCapitals.username, email: GRACE.email }))
             })
 
             it('refuses a username that differs from one registered with capital letters only by letter case', async () => {
-                await service.register(newcomerWithCapitals) // GRACE, stored as typed
-                expect(await service.register({ ...newcomer, email: 'other@example.com' })) // grace, free email
-                    .toEqual(fail(failures.usernameAlreadyTaken))
+                await service.register(newcomerWithCapitals)
+                expect(await service.register({ ...GRACE, email: UNKNOWN_EMAIL })).toEqual(fail(failures.usernameAlreadyTaken))
             })
 
             it('given a common password, when an account is registered, then it is refused and no account is created', async () => {
@@ -271,7 +233,7 @@ export function describeAuthServiceContract(adapterName: string, createService: 
             })
 
             it('given a common password written in other letter case, when an account is registered, then it is refused the same way', async () => {
-                const newcomerWithUpperCaseCommonPassword = { ...newcomer, password: COMMON_PASSWORD.toUpperCase() }
+                const newcomerWithUpperCaseCommonPassword = { ...GRACE, password: COMMON_PASSWORD.toUpperCase() }
                 expect(await service.register(newcomerWithUpperCaseCommonPassword)).toEqual(fail(failures.passwordTooCommon))
             })
         })
@@ -281,27 +243,27 @@ export function describeAuthServiceContract(adapterName: string, createService: 
                 const askedAt = Date.now()
                 const codeSentWithAFutureResend = succeed({ resendAllowedAt: expect.toSatisfy((moment: number) => moment > askedAt) })
 
-                expect(await service.requestResetCode({ email: account.email })).toEqual(codeSentWithAFutureResend)
+                expect(await service.requestResetCode({ email: ADA.email })).toEqual(codeSentWithAFutureResend)
                 expect(await service.requestResetCode({ email: UNKNOWN_EMAIL })).toEqual(codeSentWithAFutureResend)
             })
 
             it('accepts the code that was sent', async () => {
-                await service.requestResetCode({ email: account.email })
+                await service.requestResetCode({ email: ADA.email })
 
-                expect(await service.confirmResetCode({ code: resetCode })).toEqual(succeed(undefined))
+                expect(await service.confirmResetCode({ code: RESET_CODE })).toEqual(succeed(undefined))
             })
 
             it('when the same email asks for a code again right away, the request is refused', async () => {
-                await service.requestResetCode({ email: account.email })
+                await service.requestResetCode({ email: ADA.email })
 
-                expect(await service.requestResetCode({ email: account.email })).toEqual(tooManyAttemptsRefusal)
+                expect(await service.requestResetCode({ email: ADA.email })).toEqual(tooManyAttemptsRefusal)
             })
 
             it('when an unknown email asks again right away, the refusal is the same as for a registered one', async () => {
-                await service.requestResetCode({ email: account.email })
+                await service.requestResetCode({ email: ADA.email })
                 await service.requestResetCode({ email: UNKNOWN_EMAIL })
 
-                const registered = await service.requestResetCode({ email: account.email })
+                const registered = await service.requestResetCode({ email: ADA.email })
                 const unknown = await service.requestResetCode({ email: UNKNOWN_EMAIL })
 
                 expect(unknown).toEqual(tooManyAttemptsRefusal)
@@ -311,77 +273,77 @@ export function describeAuthServiceContract(adapterName: string, createService: 
             it('when a typo is corrected right away with another email, the request is accepted', async () => {
                 await service.requestResetCode({ email: UNKNOWN_EMAIL })
 
-                expect(await service.requestResetCode({ email: account.email })).toEqual(codeSent)
+                expect(await service.requestResetCode({ email: ADA.email })).toEqual(codeSent)
             })
 
             it('when a request is refused for coming too soon, the code already sent still works', async () => {
-                await service.requestResetCode({ email: account.email })
+                await service.requestResetCode({ email: ADA.email })
 
-                expect(await service.confirmResetCode({ code: resetCode })).toEqual(succeed(undefined))
+                expect(await service.confirmResetCode({ code: RESET_CODE })).toEqual(succeed(undefined))
             })
 
             it('refuses a wrong code', async () => {
-                await service.requestResetCode({ email: account.email })
+                await service.requestResetCode({ email: ADA.email })
 
                 expect(await service.confirmResetCode({ code: WRONG_RESET_CODE })).toEqual(fail(failures.resetCodeInvalid))
             })
 
             it('refuses a code when no reset was requested', async () => {
-                expect(await service.confirmResetCode({ code: resetCode })).toEqual(fail(failures.resetCodeInvalid))
+                expect(await service.confirmResetCode({ code: RESET_CODE })).toEqual(fail(failures.resetCodeInvalid))
             })
 
             it('gives an unknown email the same refusal as a wrong code, never a hint', async () => {
                 await service.requestResetCode({ email: UNKNOWN_EMAIL })
 
-                expect(await service.confirmResetCode({ code: resetCode })).toEqual(fail(failures.resetCodeInvalid))
+                expect(await service.confirmResetCode({ code: RESET_CODE })).toEqual(fail(failures.resetCodeInvalid))
             })
 
             it('blocks the reset after too many wrong codes, even for the right one', async () => {
-                await service.requestResetCode({ email: account.email })
+                await service.requestResetCode({ email: ADA.email })
                 const answers = []
                 for (let attempt = 0; attempt < MOST_WRONG_CODES_TO_TRY; attempt++) {
                     answers.push(await service.confirmResetCode({ code: WRONG_RESET_CODE }))
                 }
 
                 expect(answers).toContainEqual(tooManyAttemptsRefusal)
-                expect(await service.confirmResetCode({ code: resetCode })).toEqual(tooManyAttemptsRefusal)
+                expect(await service.confirmResetCode({ code: RESET_CODE })).toEqual(tooManyAttemptsRefusal)
             })
 
             it('does not accept a new password before the code is confirmed', async () => {
-                await service.requestResetCode({ email: account.email })
+                await service.requestResetCode({ email: ADA.email })
 
                 expect(await service.setNewPassword({ password: NEW_PASSWORD })).toEqual(fail(failures.resetNotConfirmed))
             })
 
             it('changes the password once the code is confirmed: the new one works, the old one does not', async () => {
-                await service.requestResetCode({ email: account.email })
-                await service.confirmResetCode({ code: resetCode })
+                await service.requestResetCode({ email: ADA.email })
+                await service.confirmResetCode({ code: RESET_CODE })
 
                 expect(await service.setNewPassword({ password: NEW_PASSWORD })).toEqual(succeed(undefined))
-                expect(await service.logIn(adaCredentials)).toEqual(fail(failures.invalidCredentials))
-                expect(await service.logIn({ email: account.email, password: NEW_PASSWORD })).toEqual(succeed(ada))
+                expect(await service.logIn(ADA_CREDENTIALS)).toEqual(fail(failures.invalidCredentials))
+                expect(await service.logIn({ email: ADA.email, password: NEW_PASSWORD })).toEqual(succeed(ADA_PLAYER))
             })
 
             it('lets a confirmed reset be used only once', async () => {
-                await service.requestResetCode({ email: account.email })
-                await service.confirmResetCode({ code: resetCode })
+                await service.requestResetCode({ email: ADA.email })
+                await service.confirmResetCode({ code: RESET_CODE })
                 await service.setNewPassword({ password: NEW_PASSWORD })
 
                 expect(await service.setNewPassword({ password: OTHER_NEW_PASSWORD })).toEqual(fail(failures.resetNotConfirmed))
             })
 
             it('given a confirmed reset, when a common password is chosen, then it is refused and the reset can still be finished', async () => {
-                await service.requestResetCode({ email: account.email })
-                await service.confirmResetCode({ code: resetCode })
+                await service.requestResetCode({ email: ADA.email })
+                await service.confirmResetCode({ code: RESET_CODE })
                 expect(await service.setNewPassword({ password: COMMON_PASSWORD })).toEqual(fail(failures.passwordTooCommon))
                 expect(await service.setNewPassword({ password: NEW_PASSWORD })).toEqual(succeed(undefined))
-                expect(await service.logIn({ email: account.email, password: NEW_PASSWORD })).toEqual(succeed(ada))
+                expect(await service.logIn({ email: ADA.email, password: NEW_PASSWORD })).toEqual(succeed(ADA_PLAYER))
             })
         })
 
         describe('Google sign-in', () => {
             it('when nothing is pending, completing the profile ends with a session expired', async () => {
-                expect(await service.completeGoogleProfile({ username: GOOGLE_USERNAME })).toEqual(fail(failures.sessionExpired))
+                expect(await service.completeGoogleProfile({ username: ADA_FROM_GOOGLE.username })).toEqual(fail(failures.sessionExpired))
             })
 
             it('when nobody is waiting to complete a Google profile, asking for it answers nobody, not a failure', async () => {
@@ -390,14 +352,18 @@ export function describeAuthServiceContract(adapterName: string, createService: 
 
             it('when Google brings an email with no account, the person has a profile to complete holding that email', async () => {
                 expect(await service.continueWithGoogle()).toEqual(succeed({ status: googleSignInStatuses.profileToComplete }))
-                expect(await service.fetchPendingGoogleProfile()).toEqual(succeed({ email: googleEmail }))
+                expect(await service.fetchPendingGoogleProfile()).toEqual(succeed({ email: ADA_FROM_GOOGLE.email }))
             })
 
             it('when Google brings the email of an existing account, the person is signed in as that account', async () => {
-                await service.register({ username: GOOGLE_USERNAME, email: googleEmail, password: account.password })
+                await service.register({
+                    username: ADA_FROM_GOOGLE.username,
+                    email: ADA_FROM_GOOGLE.email,
+                    password: ADA.password
+                })
                 await service.logOut()
 
-                const knownPlayer = { username: GOOGLE_USERNAME, email: googleEmail }
+                const knownPlayer = { username: ADA_FROM_GOOGLE.username, email: ADA_FROM_GOOGLE.email }
                 expect(await service.continueWithGoogle()).toEqual(
                     succeed({
                         status: googleSignInStatuses.signedIn,
@@ -409,8 +375,8 @@ export function describeAuthServiceContract(adapterName: string, createService: 
 
             it('when the person chooses a free nickname, they are signed in and nothing is left pending', async () => {
                 await service.continueWithGoogle()
-                const completed = await service.completeGoogleProfile({ username: GOOGLE_USERNAME })
-                const googlePlayer = { username: GOOGLE_USERNAME, email: googleEmail }
+                const completed = await service.completeGoogleProfile({ username: ADA_FROM_GOOGLE.username })
+                const googlePlayer = { username: ADA_FROM_GOOGLE.username, email: ADA_FROM_GOOGLE.email }
 
                 expect(completed).toEqual(succeed(googlePlayer))
                 expect(await service.fetchCurrentPlayer()).toEqual(succeed(googlePlayer))
@@ -419,25 +385,20 @@ export function describeAuthServiceContract(adapterName: string, createService: 
 
             it('when the nickname is taken, even with other letter case, the profile stays pending so another one can be tried', async () => {
                 await service.continueWithGoogle()
-                const refused = await service.completeGoogleProfile({ username: account.username.toUpperCase() })
+                const refused = await service.completeGoogleProfile({ username: ADA.username.toUpperCase() })
 
                 expect(refused).toEqual(fail(failures.usernameAlreadyTaken))
-                expect(await service.fetchPendingGoogleProfile()).toEqual(succeed({ email: googleEmail }))
-                expect(await service.completeGoogleProfile({ username: GOOGLE_USERNAME })).toEqual(
-                    succeed({
-                        username: GOOGLE_USERNAME,
-                        email: googleEmail
-                    })
-                )
+                expect(await service.fetchPendingGoogleProfile()).toEqual(succeed({ email: ADA_FROM_GOOGLE.email }))
+                expect(await service.completeGoogleProfile({ username: ADA_FROM_GOOGLE.username })).toEqual(succeed(ADA_FROM_GOOGLE))
             })
 
             it('when the person cancels the pending profile, nothing is left pending and completing it is refused', async () => {
                 await service.continueWithGoogle()
 
-                expect(await service.fetchPendingGoogleProfile()).toEqual(succeed({ email: googleEmail }))
+                expect(await service.fetchPendingGoogleProfile()).toEqual(succeed({ email: ADA_FROM_GOOGLE.email }))
                 expect(await service.cancelGoogleProfile()).toEqual(succeed(undefined))
                 expect(await service.fetchPendingGoogleProfile()).toEqual(succeed(undefined))
-                expect(await service.completeGoogleProfile({ username: GOOGLE_USERNAME })).toEqual(fail(failures.sessionExpired))
+                expect(await service.completeGoogleProfile({ username: ADA_FROM_GOOGLE.username })).toEqual(fail(failures.sessionExpired))
             })
 
             it('when nothing is pending, cancelling is not a failure', async () => {
@@ -446,20 +407,10 @@ export function describeAuthServiceContract(adapterName: string, createService: 
 
             it('when an account was created through Google, logging in with a password is refused', async () => {
                 await service.continueWithGoogle()
-                expect(await service.completeGoogleProfile({ username: GOOGLE_USERNAME })).toEqual(
-                    succeed({
-                        username: GOOGLE_USERNAME,
-                        email: googleEmail
-                    })
-                )
+                expect(await service.completeGoogleProfile({ username: ADA_FROM_GOOGLE.username })).toEqual(succeed(ADA_FROM_GOOGLE))
 
                 await service.logOut()
-                expect(
-                    await service.logIn({
-                        email: googleEmail,
-                        password: WRONG_PASSWORD
-                    })
-                ).toEqual(fail(failures.invalidCredentials))
+                expect(await service.logIn(GRACE_CREDENTIALS)).toEqual(fail(failures.invalidCredentials))
             })
         })
     })

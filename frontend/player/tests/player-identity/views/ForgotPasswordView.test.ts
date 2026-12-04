@@ -6,39 +6,35 @@ import { findButtonByText, findFieldByLabel, readFieldError, submitForm, titleOf
 import { mountPlayer } from '../../utils/mountPlayer'
 import { waitForPageLoad } from '../../utils/waitForPageLoad'
 import { flushPromises } from '@vue/test-utils'
-
-const registeredEmail = 'ada@example.com'
-const account = { username: 'ada', email: registeredEmail, password: 'correct-horse-9' }
-const correctCode = '123456' // the fake's default code
-const wrongCode = '654321'
+import { ADA, RESET_CODE, WRONG_RESET_CODE } from '../../utils/testAccounts.ts'
 
 /** Sends the email through the form, so the page moves to the code step: the old step leaves first, then the new one comes. */
 async function askForCode(container: HTMLElement) {
-    await typeInto(findFieldByLabel(container, 'Email'), account.email)
+    await typeInto(findFieldByLabel(container, 'Email'), ADA.email)
     await submitForm(container)
     await vi.waitFor(() => findFieldByLabel(container, 'Code'))
 }
 
 /** Pretends the server allows a new code from now on, so the screen ends its wait: the real wait is a minute. */
 function makeResendWaitOver(resetFlow: ReturnType<typeof useResetFlowStore>) {
-    resetFlow.markCodeRequested(account.email, Date.now())
+    resetFlow.markCodeRequested(ADA.email, Date.now())
 }
 
 afterEach(() => vi.useRealTimers())
 
 describe('ForgotPasswordView: the code step', () => {
     it('given the email was sent, when the code step opens, then it names the email the code went to', async () => {
-        const authService = createFakeAuthService({ accounts: [account] })
+        const authService = createFakeAuthService({ accounts: [ADA] })
         const { container } = await mountPlayer(FORGOT_PASSWORD_PATH, { authService })
 
         await askForCode(container)
 
         expect(titleOf(container)).toBe('Check your email')
-        expect(container.textContent).toContain(`If an account exists for ${account.email}`)
+        expect(container.textContent).toContain(`If an account exists for ${ADA.email}`)
     })
 
     it('given the code step, when it opens, then the code field is focused and lets the phone suggest the code', async () => {
-        const authService = createFakeAuthService({ accounts: [account] })
+        const authService = createFakeAuthService({ accounts: [ADA] })
         const { container } = await mountPlayer(FORGOT_PASSWORD_PATH, { authService })
 
         await askForCode(container)
@@ -50,10 +46,10 @@ describe('ForgotPasswordView: the code step', () => {
     })
 
     it('given the right code, when it is sent, then the email step never shows again on the way to the new password page', async () => {
-        const authService = createFakeAuthService({ accounts: [account], resetCode: correctCode })
+        const authService = createFakeAuthService({ accounts: [ADA], resetCode: RESET_CODE })
         const { container, router } = await mountPlayer(FORGOT_PASSWORD_PATH, { authService })
         await askForCode(container)
-        await typeInto(findFieldByLabel(container, 'Code'), correctCode)
+        await typeInto(findFieldByLabel(container, 'Code'), RESET_CODE)
         const titlesSeen: Array<string | null | undefined> = []
         const observer = new MutationObserver(() => titlesSeen.push(titleOf(container)))
         observer.observe(container, { childList: true, subtree: true, characterData: true })
@@ -66,10 +62,10 @@ describe('ForgotPasswordView: the code step', () => {
     })
 
     it('given the code was confirmed, when the person comes back to this page, then the email step opens again', async () => {
-        const authService = createFakeAuthService({ accounts: [account], resetCode: correctCode })
+        const authService = createFakeAuthService({ accounts: [ADA], resetCode: RESET_CODE })
         const { container, router } = await mountPlayer(FORGOT_PASSWORD_PATH, { authService })
         await askForCode(container)
-        await typeInto(findFieldByLabel(container, 'Code'), correctCode)
+        await typeInto(findFieldByLabel(container, 'Code'), RESET_CODE)
         await submitForm(container)
         await waitForPageLoad(() => expect(router.currentRoute.value.path).toBe(NEW_PASSWORD_PATH))
 
@@ -78,12 +74,12 @@ describe('ForgotPasswordView: the code step', () => {
     })
 
     it('given the right code, when it is sent, then the flow is confirmed and the new password page opens', async () => {
-        const authService = createFakeAuthService({ accounts: [account], resetCode: correctCode })
+        const authService = createFakeAuthService({ accounts: [ADA], resetCode: RESET_CODE })
         const { container, app, router } = await mountPlayer(FORGOT_PASSWORD_PATH, { authService })
         const resetFlow = useResetFlowStore(app.config.globalProperties.$pinia)
         await askForCode(container)
 
-        await typeInto(findFieldByLabel(container, 'Code'), correctCode)
+        await typeInto(findFieldByLabel(container, 'Code'), RESET_CODE)
         await submitForm(container)
 
         await waitForPageLoad(() => expect(router.currentRoute.value.path).toBe(NEW_PASSWORD_PATH))
@@ -91,12 +87,12 @@ describe('ForgotPasswordView: the code step', () => {
     })
 
     it('given a wrong code, when it is sent, then the message is under the field and the page stays', async () => {
-        const authService = createFakeAuthService({ accounts: [account], resetCode: correctCode })
+        const authService = createFakeAuthService({ accounts: [ADA], resetCode: RESET_CODE })
         const { container, router } = await mountPlayer(FORGOT_PASSWORD_PATH, { authService })
         await askForCode(container)
         const codeField = findFieldByLabel(container, 'Code')
 
-        await typeInto(codeField, wrongCode)
+        await typeInto(codeField, WRONG_RESET_CODE)
         await submitForm(container)
 
         expect(readFieldError(codeField)).toBe('This code is not correct.')
@@ -104,7 +100,7 @@ describe('ForgotPasswordView: the code step', () => {
     })
 
     it('given the wait is over, when the code is asked again, then the new wait is the one the server names', async () => {
-        const authService = createFakeAuthService({ accounts: [account] })
+        const authService = createFakeAuthService({ accounts: [ADA] })
         const { container, app } = await mountPlayer(FORGOT_PASSWORD_PATH, { authService })
         const resetFlow = useResetFlowStore(app.config.globalProperties.$pinia)
         await askForCode(container)
@@ -123,7 +119,7 @@ describe('ForgotPasswordView: the code step', () => {
 
     it('given the server refuses a new code, when it is asked again, then the banner says so and the wait moves to the moment the server names', async () => {
         vi.useFakeTimers({ toFake: ['Date'] })
-        const authService = createFakeAuthService({ accounts: [account] })
+        const authService = createFakeAuthService({ accounts: [ADA] })
         const { container, app } = await mountPlayer(FORGOT_PASSWORD_PATH, { authService })
         const resetFlow = useResetFlowStore(app.config.globalProperties.$pinia)
         const askedAt = Date.now()
@@ -139,7 +135,7 @@ describe('ForgotPasswordView: the code step', () => {
     })
 
     it('given the code step, when the person changes email, then the email step opens again', async () => {
-        const authService = createFakeAuthService({ accounts: [account] })
+        const authService = createFakeAuthService({ accounts: [ADA] })
         const { container, app } = await mountPlayer(FORGOT_PASSWORD_PATH, { authService })
         const resetFlow = useResetFlowStore(app.config.globalProperties.$pinia)
         await askForCode(container)

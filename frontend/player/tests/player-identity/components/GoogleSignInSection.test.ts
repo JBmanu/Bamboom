@@ -6,14 +6,13 @@ import { failures } from '../../../src/player-identity/errors/failures.ts'
 import { COMPLETE_GOOGLE_PROFILE_PATH, FORGOT_PASSWORD_PATH, LOGIN_PATH, REGISTER_PATH } from '../../../src/player-identity/routePaths.ts'
 import { findButtonByText } from '../../utils/accessPageQueries.ts'
 import { mountPlayer } from '../../utils/mountPlayer.ts'
-
-const account = { username: 'ada', email: 'ada@example.com', password: 'correct-horse-9' }
+import { ADA, ADA_FROM_GOOGLE, ADA_PLAYER } from '../../utils/testAccounts.ts'
 
 const findGoogleButton = (container: HTMLElement) => findButtonByText(container, 'Continue with Google')
 
 /** Opens the login with a fake whose Google trip brings `googleEmail`. */
 async function openLogin(googleEmail: string, options: { latencyMs?: number } = {}) {
-    const authService = createFakeAuthService({ accounts: [account], googleEmail, ...options })
+    const authService = createFakeAuthService({ accounts: [ADA], googleEmail, ...options })
     return { ...(await mountPlayer(LOGIN_PATH, { authService })), authService }
 }
 
@@ -39,7 +38,7 @@ describe('GoogleSignInSection: where it appears', () => {
 
 describe('GoogleSignInSection: the trip to Google', () => {
     it('given an email with no account, when the button is clicked, then the complete profile page opens', async () => {
-        const { container, router } = await openLogin('new.player@example.com')
+        const { container, router } = await openLogin(ADA_FROM_GOOGLE.email)
 
         findGoogleButton(container).click()
 
@@ -47,17 +46,17 @@ describe('GoogleSignInSection: the trip to Google', () => {
     })
 
     it('given the email of an account, when the button is clicked, then the session starts with that account', async () => {
-        const { container, app } = await openLogin(account.email)
+        const { container, app } = await openLogin(ADA.email)
         const session = useSessionStore(app.config.globalProperties.$pinia)
 
         findGoogleButton(container).click()
         await flushPromises()
 
-        await vi.waitFor(() => expect(session.player).toEqual({ username: account.username, email: account.email }))
+        await vi.waitFor(() => expect(session.player).toEqual(ADA_PLAYER))
     })
 
     it('given the email of an account, when the button is clicked, then the home opens', async () => {
-        const { container, router } = await openLogin(account.email)
+        const { container, router } = await openLogin(ADA.email)
 
         findGoogleButton(container).click()
 
@@ -65,7 +64,7 @@ describe('GoogleSignInSection: the trip to Google', () => {
     })
 
     it('given the Google window is closed, when the button is clicked, then the banner shows, the page stays and the next try works', async () => {
-        const { container, router, authService } = await openLogin('new.player@example.com')
+        const { container, router, authService } = await openLogin(ADA_FROM_GOOGLE.email)
         authService.closeNextGoogleWindow()
 
         findGoogleButton(container).click()
@@ -78,7 +77,7 @@ describe('GoogleSignInSection: the trip to Google', () => {
     })
 
     it('given the server does not answer, when the button is clicked, then the banner shows and the page stays', async () => {
-        const { container, router, authService } = await openLogin('new.player@example.com')
+        const { container, router, authService } = await openLogin(ADA_FROM_GOOGLE.email)
         authService.failNextCall(failures.networkUnreachable) // after the page opened: the next call is the trip
 
         findGoogleButton(container).click()
@@ -93,7 +92,7 @@ describe('GoogleSignInSection: while waiting for Google', () => {
     const SLOW_ANSWER_MS = 50
 
     it('given a slow answer, when the button is clicked twice, then it is busy and only one trip starts', async () => {
-        const authService = createFakeAuthService({ accounts: [account], googleEmail: 'new.player@example.com', latencyMs: SLOW_ANSWER_MS })
+        const authService = createFakeAuthService({ accounts: [ADA], googleEmail: ADA_FROM_GOOGLE.email, latencyMs: SLOW_ANSWER_MS })
         const continueWithGoogle = vi.spyOn(authService, 'continueWithGoogle')
         const { container, router } = await mountPlayer(LOGIN_PATH, { authService })
         const button = findGoogleButton(container)

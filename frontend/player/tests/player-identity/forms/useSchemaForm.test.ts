@@ -6,6 +6,7 @@ import { type Failure, failures } from '../../../src/player-identity/errors/fail
 import { useSchemaForm } from '../../../src/player-identity/forms/useSchemaForm'
 import { formSchemas, type FormValues } from '../../../src/player-identity/schemas/formSchemas'
 import { ValidationFailure } from '../../../src/player-identity/errors/validationFailure.ts'
+import { ADA, GRACE } from '../../utils/testAccounts.ts'
 
 type LogInValues = FormValues['logIn']
 type LogInFieldName = keyof LogInValues
@@ -65,8 +66,8 @@ function mountForm(submitValidValues: SubmitValidValues, fieldOfFailure?: FieldO
 
 /** Fills valid values and submits, as the person would. */
 async function submitFormWithValidValues({ wrapper, schemaForm }: ReturnType<typeof mountForm>) {
-    schemaForm.form.setFieldValue('email', 'ada@example.com')
-    schemaForm.form.setFieldValue('password', 'correct-horse-9')
+    schemaForm.form.setFieldValue('email', ADA.email)
+    schemaForm.form.setFieldValue('password', ADA.password)
     await wrapper.find('form').trigger('submit')
     await flushPromises() // the server's answer and the messages arrive asynchronously
 }
@@ -85,8 +86,8 @@ describe('useSchemaForm', () => {
             ) // 2nd: waits
         const { wrapper, schemaForm } = mountForm(submitValidValues)
 
-        schemaForm.form.setFieldValue('email', 'ada@example.com')
-        schemaForm.form.setFieldValue('password', 'correct-horse-9')
+        schemaForm.form.setFieldValue('email', ADA.email)
+        schemaForm.form.setFieldValue('password', ADA.password)
 
         await wrapper.find('form').trigger('submit')
         await flushPromises()
@@ -106,7 +107,7 @@ describe('useSchemaForm', () => {
     })
 
     it.each<['email' | 'password', string, boolean]>([
-        ['email', 'ada@example.com', true],
+        ['email', ADA.email, true],
         ['email', ' ada@example.com ', true], // the schema trims: spaces do not make it invalid
         ['email', 'ada', false],
         ['password', '', false]
@@ -141,7 +142,7 @@ describe('useSchemaForm: the server refuses', () => {
         await submitFormWithValidValues(mounted)
         const { form } = mounted.schemaForm
 
-        await mounted.wrapper.find('input[name="email"]').setValue('other@example.com') // typing, as a person does
+        await mounted.wrapper.find('input[name="email"]').setValue(GRACE.email)
         await flushPromises()
 
         expect(form.getFieldMeta('email')?.errors).toEqual([])

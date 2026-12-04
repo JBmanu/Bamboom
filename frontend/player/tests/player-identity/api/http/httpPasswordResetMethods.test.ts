@@ -13,10 +13,11 @@ import {
     testConnection,
     useIdentityApiServer
 } from '../../../utils/identityApiServer.ts'
+import { ADA, NEW_PASSWORD as psw, RESET_CODE } from '../../../utils/testAccounts.ts'
 
-const CODE_REQUEST = { email: 'ada@example.com' }
-const CODE_CONFIRMATION = { code: '123456' }
-const NEW_PASSWORD = { password: 'brand-new-horse-1' }
+const CODE_REQUEST = { email: ADA.email }
+const CODE_CONFIRMATION = { code: RESET_CODE }
+const NEW_PASSWORD = { password: psw }
 
 describe('createHttpPasswordResetMethods', () => {
     useIdentityApiServer()
@@ -137,7 +138,10 @@ describe('createHttpPasswordResetMethods', () => {
             )
 
             expect(await service.setNewPassword(NEW_PASSWORD)).toEqual(
-                fail({ kind: 'validation', fieldMessages: { password: { key: validationMessageKeys.passwordTooShort, values: { minimum: 8 } } } })
+                fail({
+                    kind: 'validation',
+                    fieldMessages: { password: { key: validationMessageKeys.passwordTooShort, values: { minimum: 8 } } }
+                })
             )
         })
     })
