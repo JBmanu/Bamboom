@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/JBmanu/Bamboom/compare/player-identity-v0.4.0...player-identity-v0.5.0) (2026-12-05)
+
+
+### Features
+
+* add the identity routes to the contract and the http adapter ([#199](https://github.com/JBmanu/Bamboom/issues/199)) ([544bc8c](https://github.com/JBmanu/Bamboom/commit/544bc8cd7a91190164d8fdaa78f6008ee076499e))
+
 ## [0.4.0](https://github.com/JBmanu/Bamboom/compare/player-identity-v0.3.0...player-identity-v0.4.0) (2026-12-02)
 
 
