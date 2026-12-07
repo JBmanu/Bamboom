@@ -3,7 +3,7 @@ import { runAsResult } from '../errors/exceptionBoundary.ts'
 export const SIGNED_IN_HINT_STORAGE_KEY = 'bamboom-player-signed-in-hint'
 const HINT_VALUE = 'yes'
 
-// The hint is only a graphic nicety: when the browser refuses storage, the app works the same, so failures are dropped.
+/** The hint is cosmetic: storage refusals are ignored. */
 const ignoreFailure = () => undefined
 
 export function readSignedInHint(): boolean {

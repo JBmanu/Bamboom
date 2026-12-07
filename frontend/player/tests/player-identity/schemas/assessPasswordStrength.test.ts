@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { assessPasswordStrength } from '../../../src/player-identity/schemas/assessPasswordStrength.ts'
 
-// Spy around the real class: levels stay real, only the number of builds is counted.
+// Spy on the real class: real levels, counted builds.
 vi.mock('@zxcvbn-ts/core', async (importOriginal) => {
     const original = await importOriginal<typeof import('@zxcvbn-ts/core')>()
     return {

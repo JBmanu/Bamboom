@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import VLayer from '../../src/components/VLayer.vue'
 import VPicture from '../../src/components/VPicture.vue'
 
-// Reads the layer roles in DOM order, so tests assert on structure and not on CSS.
+/** Layer roles in DOM order: tests check structure, not CSS. */
 const layersOf = (wrapper: ReturnType<typeof mount>) => wrapper.findAll('[data-layer]').map((layer) => (layer.element as HTMLElement).dataset.layer)
 
 describe('VLayer', () => {

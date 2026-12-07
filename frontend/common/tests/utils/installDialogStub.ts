@@ -10,7 +10,7 @@ export function installDialogStub(): void {
     const dialogPrototype = HTMLDialogElement.prototype
     dialogPrototype.getAnimations = () => []
 
-    // Stricter than the spec on purpose: a second call throws, so our own guard gets tested.
+    // Stricter than the spec: a second call throws, so our guard is tested.
     dialogPrototype.showModal = function showModal(this: HTMLDialogElement) {
         if (this.hasAttribute(OPEN_ATTRIBUTE)) throw new DOMException('The dialog is already open.', 'InvalidStateError')
         this.setAttribute(OPEN_ATTRIBUTE, '')

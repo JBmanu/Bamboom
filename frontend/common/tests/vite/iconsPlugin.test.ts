@@ -8,7 +8,6 @@ describe('iconsPlugin', () => {
         expect(mount(EyeIcon).element.tagName.toLowerCase()).toBe('svg')
     })
 
-    // Why 1em: an icon must grow with the text around it, not with a fixed size.
     it('sizes icons relative to the surrounding text', () => {
         expect(mount(EyeIcon).element.getAttribute('width')).toBe('1em')
     })

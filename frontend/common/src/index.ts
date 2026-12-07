@@ -30,5 +30,18 @@ export { useTheme } from './theme/useTheme'
 export { RASTER_EXTENSIONS, isRasterFile } from './images/rasterFormats'
 export type { Picture } from './images/picture'
 
+// --- ICONS ---
+export {
+    EmailFieldIcon,
+    PasswordFieldIcon,
+    AccountIcon,
+    ResetCodeFieldIcon,
+    SubmitIcon,
+    SendCodeIcon,
+    SaveNewPasswordIcon,
+    GoogleLogoIcon,
+    LoginHintArrowIcon
+} from './icons/accessIcons'
+
 // --- UTILS ---
 export { convertCamelToKebabCase, convertKebabToCamelCase } from './utils/caseConversion'

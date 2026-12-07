@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import { VBanner, VButton, VCollapseTransition, VTextField } from '@bamboom/common'
+import { EmailFieldIcon, ResetCodeFieldIcon, VBanner, VButton, VCollapseTransition, VTextField } from '@bamboom/common'
 import { storeToRefs } from 'pinia'
 import { onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import KeyIcon from '~icons/ph/key-fill'
-import LeafIcon from '~icons/ph/leaf'
 import { failures } from '../errors/failures.ts'
 import { useCountdownTo } from '../forms/useCountdownTo.ts'
 import { useSchemaForm } from '../forms/useSchemaForm.ts'
@@ -28,7 +26,6 @@ const { form, serverFailure, isSubmitting, submitUnlessWaiting, translateFirstEr
     schema: formSchemas.codeConfirmation,
     defaultValues: { code: '' },
     formElement: codeFormElement,
-    // A wrong code is about the field: it shows under it. Expired and too many attempts are about the whole reset: they go to the banner.
     fieldOfFailure: { [failures.resetCodeInvalid.code]: 'code' },
     submitValidValues: async ({ code }) => {
         const answer = await authService.confirmResetCode({ code })
@@ -39,7 +36,6 @@ const { form, serverFailure, isSubmitting, submitUnlessWaiting, translateFirstEr
     }
 })
 
-// The email form has just disappeared with the focus on it: the person is taken to the next thing to do.
 onMounted(() => focusField('code'))
 
 async function resendCode() {
@@ -76,11 +72,17 @@ function changeEmail() {
     </VCollapseTransition>
 
     <form ref="codeFormElement" novalidate class="auth-form" @submit.prevent="submitUnlessWaiting">
-        <VTextField :label="t('playerIdentity.forgotPassword.codeStep.emailLabel')" :icon="LeafIcon" type="email" :model-value="email" readonly />
+        <VTextField
+            :label="t('playerIdentity.forgotPassword.codeStep.emailLabel')"
+            :icon="EmailFieldIcon"
+            type="email"
+            :model-value="email"
+            readonly
+        />
         <form.Field v-slot="{ field }" name="code">
             <VTextField
                 :label="t('playerIdentity.forgotPassword.codeStep.codeLabel')"
-                :icon="KeyIcon"
+                :icon="ResetCodeFieldIcon"
                 name="code"
                 autocomplete="one-time-code"
                 inputmode="numeric"

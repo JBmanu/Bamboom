@@ -1,10 +1,9 @@
 import { convertKebabToCamelCase } from '@bamboom/common'
 import type { TranslatableMessage, ValidationFailure } from '../../errors/validationFailure.ts'
 import { validationMessageKeys } from '../../schemas/validationMessageKeys.ts'
+import { isPlainObject } from './readBodyField.ts'
 
 type MessageName = keyof typeof validationMessageKeys
-
-const isPlainObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /** Own keys only, never `in`: a rule named `constructor` must not find the prototype of the object. */
 const isMessageName = (name: string): name is MessageName => Object.hasOwn(validationMessageKeys, name)

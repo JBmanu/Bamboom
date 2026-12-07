@@ -1,11 +1,19 @@
 <script setup lang="ts">
 import { I18nT, useI18n } from 'vue-i18n'
 import AuthPageHeader from '../components/AuthPageHeader.vue'
-import { VBanner, VButton, VIcon, VPasswordField, VStrengthMeter, VTextField, VCollapseTransition } from '@bamboom/common'
-import LeafIcon from '~icons/ph/leaf'
-import LockIcon from '~icons/ph/lock-fill'
-import UserIcon from '~icons/ph/user-fill'
-import BambooIcon from '~icons/withicons/bamboo-solid'
+import {
+    SubmitIcon,
+    AccountIcon,
+    EmailFieldIcon,
+    PasswordFieldIcon,
+    VBanner,
+    VButton,
+    VCollapseTransition,
+    VIcon,
+    VPasswordField,
+    VStrengthMeter,
+    VTextField
+} from '@bamboom/common'
 import { useSchemaForm } from '../forms/useSchemaForm.ts'
 import { formSchemas } from '../schemas/formSchemas.ts'
 import { failures, isTooManyAttempts } from '../errors/failures.ts'
@@ -40,7 +48,6 @@ const { form, serverFailure, isSubmitting, isFieldValueValid, submitUnlessWaitin
         const answer = await authService.register(newAccount)
         if (!answer.ok) return answer.failure
         session.startSession(answer.value)
-        // Opening this page again lets the route guard decide where a signed-in person goes: this module does not know the home.
         await router.replace({ path: REGISTER_PATH, force: true })
         return undefined
     }
@@ -76,7 +83,7 @@ const { strength } = usePasswordStrength(password, personalInputs)
             <form.Field v-slot="{ field }" name="username">
                 <VTextField
                     :label="t('playerIdentity.register.nicknameLabel')"
-                    :icon="UserIcon"
+                    :icon="AccountIcon"
                     name="username"
                     type="text"
                     autocomplete="nickname"
@@ -90,7 +97,7 @@ const { strength } = usePasswordStrength(password, personalInputs)
             <form.Field v-slot="{ field }" name="email">
                 <VTextField
                     :label="t('playerIdentity.register.emailLabel')"
-                    :icon="LeafIcon"
+                    :icon="EmailFieldIcon"
                     name="email"
                     type="email"
                     autocomplete="email"
@@ -104,7 +111,7 @@ const { strength } = usePasswordStrength(password, personalInputs)
             <form.Field v-slot="{ field }" name="password">
                 <VPasswordField
                     :label="t('playerIdentity.register.passwordLabel')"
-                    :icon="LockIcon"
+                    :icon="PasswordFieldIcon"
                     name="password"
                     autocomplete="new-password"
                     :model-value="field.state.value"
@@ -119,7 +126,9 @@ const { strength } = usePasswordStrength(password, personalInputs)
 
             <VButton type="submit" :loading="isSubmitting" class="auth-submit">
                 {{ t('playerIdentity.register.submit') }}
-                <template #end><VIcon :icon="BambooIcon" /></template>
+                <template #end>
+                    <VIcon :icon="SubmitIcon" />
+                </template>
             </VButton>
         </form>
 

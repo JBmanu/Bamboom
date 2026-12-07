@@ -23,7 +23,7 @@ function mountSteps(stepName: string) {
     return mount(VStepTransition, {
         props: { stepName },
         slots: { default: ({ stepName }: { stepName: string }) => h('p', { 'data-test': 'step' }, stepName) },
-        // Test Utils replaces transitions with stubs, and the exit of motion-v is built on Vue's own transition.
+        // motion-v's exit uses Vue's transition, which Test Utils stubs by default.
         global: { stubs: { transition: false } },
         attachTo: document.body
     })

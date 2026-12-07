@@ -9,10 +9,11 @@ import meadow from '../../resource/image/background/meadow.png?as=picture'
 const { t } = useI18n()
 const router = useRouter()
 
-// Read once: it only decides how the wait looks, never who may enter (the server decides that).
+/** Read once: it only shapes the wait, the server decides who enters. */
 const wasSignedInLastTime = readSignedInHint()
 const isFirstPageReady = ref(false)
 const showFirstPage = () => (isFirstPageReady.value = true)
+
 // Also on a failed first navigation: the spinner must not stay forever.
 router.isReady().then(showFirstPage, showFirstPage)
 </script>

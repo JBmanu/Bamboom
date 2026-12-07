@@ -7,12 +7,10 @@ const PASSWORD_MIN_LENGTH = 8
 const PASSWORD_MAX_LENGTH = 128
 export const RESET_CODE_LENGTH = 6
 
-// Not `minLength(1)`: that check would hand "at least 1" to the message, and "required" has no number to show.
+/** Not `minLength(1)`: "required" has no number to show. */
 const isNotEmpty = (text: string) => text.length > 0
 
-// zod/mini: the same rules as zod, written as functions passed to `check`, so the bundle keeps only the ones used.
-// A missing or non-text value is reported as "required" too, instead of Zod's English default message.
-// Checks run in the order they are written and the form shows the first message: "required" must come first.
+/** Missing, non-text and empty all answer "required", checked first because the form shows the first message. */
 const requiredText = z.string({ error: messageKeys.required }).check(z.refine(isNotEmpty, { error: messageKeys.required }))
 const requiredTrimmedText = z.string({ error: messageKeys.required }).check(z.trim(), z.refine(isNotEmpty, { error: messageKeys.required }))
 
@@ -38,7 +36,7 @@ export type FormValues = { [Form in keyof typeof formSchemas]: z.output<(typeof 
 
 /** One schema for each form of the module, named after what the person is doing. */
 export const formSchemas = {
-    // The password typed at the login: only presence is checked, so the rules can change without locking people out.
+    // Login checks presence only: new rules must not lock anyone out.
     logIn: z.object({ email: emailSchema, password: requiredText }),
     register: z.object({ username: usernameSchema, email: emailSchema, password: newPasswordSchema }),
     codeRequest: z.object({ email: emailSchema }),

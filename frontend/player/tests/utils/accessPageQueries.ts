@@ -29,7 +29,7 @@ export function readFieldError(input: HTMLInputElement) {
     return errorId ? document.getElementById(errorId)?.textContent : undefined
 }
 
-// flushPromises: TanStack validates asynchronously, so the test waits for every pending promise before looking.
+/** Types, then waits for TanStack's async validation. */
 export async function typeInto(input: HTMLInputElement, text: string) {
     input.value = text
     input.dispatchEvent(new Event('input'))

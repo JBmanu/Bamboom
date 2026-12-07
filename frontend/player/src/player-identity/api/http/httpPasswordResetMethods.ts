@@ -4,11 +4,12 @@ import type { AuthService } from '../services/authService.ts'
 import { computeWaitEnd } from './computeWaitEnd.ts'
 import { readFailure } from './readFailure.ts'
 import { type IdentityConnection, sendIdentityRequest } from './sendIdentityRequest.ts'
+import { readBodyField } from './readBodyField.ts'
 
-const readResendAfterSeconds = (body: unknown) =>
-    typeof body === 'object' && body !== null && 'resendAfterSeconds' in body && typeof body.resendAfterSeconds === 'number'
-        ? body.resendAfterSeconds
-        : null
+function readResendAfterSeconds(body: unknown) {
+    const resendAfterSeconds = readBodyField(body, 'resendAfterSeconds')
+    return typeof resendAfterSeconds === 'number' ? resendAfterSeconds : null
+}
 
 /** The three steps of the password reset, through the routes under `/password-reset` of the contract. */
 export function createHttpPasswordResetMethods(

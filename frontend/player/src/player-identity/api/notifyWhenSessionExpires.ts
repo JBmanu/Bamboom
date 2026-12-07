@@ -10,7 +10,7 @@ const isSessionExpired = (failure: unknown) =>
  * The answer is returned unchanged: the caller still sees the failure.
  */
 export function notifyWhenSessionExpires(authService: AuthService, onSessionExpired: () => void): AuthService {
-    // Adapters are plain objects of closures (no `this`), so the methods can be passed around unbound.
+    // Adapters have no `this`: their methods can be passed unbound.
     function watch<Input extends unknown[], Answer extends Result<unknown, unknown>>(call: (...input: Input) => Promise<Answer>) {
         return async (...input: Input): Promise<Answer> => {
             const answer = await call(...input)
