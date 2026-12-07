@@ -143,7 +143,7 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /** @description The stable code of every failure the service can answer with. */
-        ErrorCode: "invalid-credentials" | "email-already-registered" | "username-already-taken" | "password-too-common" | "reset-code-invalid" | "reset-code-expired" | "reset-not-confirmed" | "reset-proof-expired" | "google-sign-in-cancelled" | "too-many-attempts" | "invalid-input" | "session-expired" | "server-failure";
+        ErrorCode: "invalid-credentials" | "email-already-registered" | "username-already-taken" | "password-too-common" | "reset-code-invalid" | "reset-code-expired" | "reset-not-confirmed" | "reset-proof-expired" | "google-sign-in-cancelled" | "too-many-attempts" | "invalid-input" | "session-expired" | "server-failure" | "cross-site-request" | "malformed-request" | "unsupported-media-type" | "request-too-large";
         /** @description An RFC 9457 Problem Details document with the stable code of the failure. */
         Problem: {
             /**
@@ -154,7 +154,7 @@ export interface components {
             /** @description A short summary for developers. Clients never show it. */
             title: string;
             status: number;
-            /** @description An explanation of this occurrence for developers. Clients never show it. */
+            /** @description An explanation of this occurrence for developers. Clients never show it. Never present on a rejection made for security. */
             detail?: string;
             code: components["schemas"]["ErrorCode"];
         };
@@ -168,6 +168,20 @@ export interface components {
                 maximum?: number;
                 length?: number;
             };
+        };
+        /** @description One or more fields break their rules. */
+        InvalidInputProblem: components["schemas"]["Problem"] & {
+            /** @constant */
+            code: "invalid-input";
+            /** @description One entry for each invalid field, named as in the request body. */
+            fields: {
+                [key: string]: components["schemas"]["FieldViolation"];
+            };
+        };
+        /** @description The body is not readable JSON, or its JSON is not an object. */
+        MalformedRequestProblem: components["schemas"]["Problem"] & {
+            /** @constant */
+            code: "malformed-request";
         };
         /** @description Who is signed in. */
         Player: {
@@ -191,6 +205,7 @@ export interface components {
         NewPassword: string;
         /** @description The password typed at the login. Only its presence is checked, so the rules can change without locking people out. */
         TypedPassword: string;
+        /** @description The length and the digits are two rules, so a client can tell which one was broken. */
         ResetCode: string;
     };
     responses: {
@@ -207,19 +222,48 @@ export interface components {
                 };
             };
         };
-        /** @description One or more fields break their rules. */
-        InvalidInput: {
+        /** @description One or more fields break their rules, or the body cannot be read. */
+        RejectedBody: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["InvalidInputProblem"] | components["schemas"]["MalformedRequestProblem"];
+            };
+        };
+        /** @description A request that changes data came from another site. */
+        CrossSiteRequest: {
             headers: {
                 [name: string]: unknown;
             };
             content: {
                 "application/problem+json": components["schemas"]["Problem"] & {
                     /** @constant */
-                    code: "invalid-input";
-                    /** @description One entry for each invalid field, named as in the request body. */
-                    fields: {
-                        [key: string]: components["schemas"]["FieldViolation"];
-                    };
+                    code: "cross-site-request";
+                };
+            };
+        };
+        /** @description The body is larger than the service accepts. */
+        RequestTooLarge: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"] & {
+                    /** @constant */
+                    code: "request-too-large";
+                };
+            };
+        };
+        /** @description The body is not sent as JSON. */
+        UnsupportedMediaType: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"] & {
+                    /** @constant */
+                    code: "unsupported-media-type";
                 };
             };
         };
@@ -323,7 +367,7 @@ export interface operations {
                     "application/json": components["schemas"]["Player"];
                 };
             };
-            400: components["responses"]["InvalidInput"];
+            400: components["responses"]["RejectedBody"];
             /** @description The email or the password is wrong. */
             401: {
                 headers: {
@@ -336,6 +380,9 @@ export interface operations {
                     };
                 };
             };
+            403: components["responses"]["CrossSiteRequest"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
             429: components["responses"]["TooManyAttempts"];
             500: components["responses"]["ServerFailure"];
         };
@@ -357,6 +404,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            403: components["responses"]["CrossSiteRequest"];
             500: components["responses"]["ServerFailure"];
         };
     };
@@ -387,7 +435,8 @@ export interface operations {
                     "application/json": components["schemas"]["Player"];
                 };
             };
-            400: components["responses"]["InvalidInput"];
+            400: components["responses"]["RejectedBody"];
+            403: components["responses"]["CrossSiteRequest"];
             /** @description The email or the username belongs to another account. */
             409: {
                 headers: {
@@ -400,6 +449,8 @@ export interface operations {
                     };
                 };
             };
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
             422: components["responses"]["PasswordTooCommon"];
             429: components["responses"]["TooManyAttempts"];
             500: components["responses"]["ServerFailure"];
@@ -433,7 +484,10 @@ export interface operations {
                     };
                 };
             };
-            400: components["responses"]["InvalidInput"];
+            400: components["responses"]["RejectedBody"];
+            403: components["responses"]["CrossSiteRequest"];
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
             429: components["responses"]["TooManyAttempts"];
             500: components["responses"]["ServerFailure"];
         };
@@ -461,7 +515,8 @@ export interface operations {
                 };
                 content?: never;
             };
-            400: components["responses"]["InvalidInput"];
+            400: components["responses"]["RejectedBody"];
+            403: components["responses"]["CrossSiteRequest"];
             /** @description The code is too old. A new one must be requested. */
             410: {
                 headers: {
@@ -474,6 +529,8 @@ export interface operations {
                     };
                 };
             };
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
             /** @description The code is wrong, or no reset is in progress. */
             422: {
                 headers: {
@@ -513,7 +570,8 @@ export interface operations {
                 };
                 content?: never;
             };
-            400: components["responses"]["InvalidInput"];
+            400: components["responses"]["RejectedBody"];
+            403: components["responses"]["CrossSiteRequest"];
             /** @description No confirmed reset is in progress. */
             409: {
                 headers: {
@@ -538,6 +596,8 @@ export interface operations {
                     };
                 };
             };
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
             422: components["responses"]["PasswordTooCommon"];
             500: components["responses"]["ServerFailure"];
         };
@@ -581,6 +641,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            403: components["responses"]["CrossSiteRequest"];
             500: components["responses"]["ServerFailure"];
         };
     };
@@ -609,8 +670,9 @@ export interface operations {
                     "application/json": components["schemas"]["Player"];
                 };
             };
-            400: components["responses"]["InvalidInput"];
+            400: components["responses"]["RejectedBody"];
             401: components["responses"]["SessionExpired"];
+            403: components["responses"]["CrossSiteRequest"];
             /** @description The username belongs to another account. The profile stays pending. */
             409: {
                 headers: {
@@ -623,6 +685,8 @@ export interface operations {
                     };
                 };
             };
+            413: components["responses"]["RequestTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
             500: components["responses"]["ServerFailure"];
         };
     };

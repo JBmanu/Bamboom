@@ -5,7 +5,7 @@ import type { Failure } from '../../../src/player-identity/errors/failures.ts'
 type ContractErrorCode = components['schemas']['ErrorCode']
 type CatalogCode = Failure['code']
 type ClientOnlyCode = 'network-unreachable' | 'request-timeout' | 'unexpected-response'
-type OutsideCatalogCode = 'invalid-input'
+type OutsideCatalogCode = 'invalid-input' | 'cross-site-request' | 'malformed-request' | 'unsupported-media-type' | 'request-too-large'
 
 describe('the failure catalog against the identity contract', () => {
     it('given the catalog without the client-only failures, when it is compared with the contract without the codes kept outside it, then both have the same codes', () => {
