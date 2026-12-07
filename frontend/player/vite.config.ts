@@ -1,9 +1,20 @@
+import { existsSync, readFileSync } from 'node:fs'
 import { coverageConfigDefaults, defineConfig } from 'vitest/config'
 import tailwindcss from '@tailwindcss/vite'
 import { iconsPlugin, imagePipelinePlugin, themeInitPlugin, translationsPlugin } from '@bamboom/common/vite'
 import vue from '@vitejs/plugin-vue'
 
-export default defineConfig({
+/** Created once per machine with `mkcert`, never committed. */
+const CERTIFICATE_FILE = new URL('../../certificates/localhost.pem', import.meta.url)
+const CERTIFICATE_KEY_FILE = new URL('../../certificates/localhost-key.pem', import.meta.url)
+
+/** Without the files (CI, a fresh clone) the dev server stays on plain HTTP instead of failing. */
+function readLocalCertificate() {
+    if (!existsSync(CERTIFICATE_FILE) || !existsSync(CERTIFICATE_KEY_FILE)) return undefined
+    return { cert: readFileSync(CERTIFICATE_FILE), key: readFileSync(CERTIFICATE_KEY_FILE) }
+}
+
+export default defineConfig(({ isPreview }) => ({
     plugins: [
         vue(),
         tailwindcss(),
@@ -14,10 +25,14 @@ export default defineConfig({
     ],
     server: {
         port: 5173,
+        strictPort: true,
         host: true,
+        // `vite preview` inherits this block, and the e2e tests run it over HTTP.
+        https: isPreview ? undefined : readLocalCertificate(),
         proxy: {
             '/api': {
-                target: 'http://localhost:8000',
+                // Straight to player-identity until the gateway forwards `/api/identity`.
+                target: 'http://localhost:3000',
                 changeOrigin: true
             }
         }
@@ -33,8 +48,8 @@ export default defineConfig({
             include: ['src/**/*.{ts,vue}'],
             exclude: [...coverageConfigDefaults.exclude,
                 'src/main.ts', 'src/**/index.ts', 'src/**/*.d.ts', 'src/**/*.css', 'src/**/contract/**'],
-            thresholds: {lines: 80, functions: 80, statements: 80, branches: 70},
+            thresholds: { lines: 80, functions: 80, statements: 80, branches: 70 },
         }
     }
 
-})
+}))
