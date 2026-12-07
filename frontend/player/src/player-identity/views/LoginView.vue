@@ -46,7 +46,6 @@ const { form, serverFailure, isSubmitting, submitUnlessWaiting, translateFirstEr
             return answer.failure
         }
         session.startSession(answer.value)
-        // Opening this page again lets the route guard decide where a signed-in person goes: this module does not know the home.
         await router.replace({ path: LOGIN_PATH, force: true })
         return undefined
     }
@@ -70,7 +69,6 @@ const { form, serverFailure, isSubmitting, submitUnlessWaiting, translateFirstEr
             <RetryCountdown v-if="isTooManyAttempts(shownFailure)" :retry-allowed-at="shownFailure.retryAllowedAt" />
         </VCollapseTransition>
 
-        <!-- novalidate: the browser's own bubbles would appear before our messages, in another style and language. -->
         <form ref="logInFormElement" novalidate class="auth-form" @submit.prevent="submitUnlessWaiting">
             <form.Field v-slot="{ field }" name="email">
                 <VTextField

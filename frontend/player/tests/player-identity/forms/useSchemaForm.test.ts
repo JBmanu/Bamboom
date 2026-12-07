@@ -32,7 +32,6 @@ function renderField(form: LogInSchemaForm['form'], name: LogInFieldName) {
 
 /** Mounts a tiny form that uses the composable, because a composable can only run inside a component. */
 function mountForm(submitValidValues: SubmitValidValues, fieldOfFailure?: FieldOfFailure) {
-    // Definite assignment: setup() runs while mounting, so the value exists once `mount` returns.
     let schemaForm!: LogInSchemaForm
     const i18n = createI18n({ legacy: false, locale: 'en', messages: { en: { tooShort: 'at least {minimum}' } } })
     const Host = defineComponent({
@@ -59,7 +58,6 @@ function mountForm(submitValidValues: SubmitValidValues, fieldOfFailure?: FieldO
                 )
         }
     })
-    // attachTo: focus only works on elements that are in the page.
     const wrapper = mount(Host, { global: { plugins: [i18n] }, attachTo: document.body })
     return { wrapper, schemaForm }
 }
@@ -164,7 +162,6 @@ describe('useSchemaForm: the server refuses', () => {
     })
 
     it('given a validation failure from the server, when the form is submitted, then each field shows its own message and the first one has the focus', async () => {
-        // Password first on purpose: the focus must follow the order of the form, not the order of the server's answer.
         const passwordListedFirst: ValidationFailure<LogInFieldName> = {
             kind: 'validation',
             fieldMessages: { password: passwordRefusedMessage, email: emailRefusedMessage }

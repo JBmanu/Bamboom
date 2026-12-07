@@ -45,7 +45,7 @@ describe('VTextField', () => {
         expect(wrapper.get('input').classes()).not.toContain('w-full')
     })
 
-    // The floating label looks at :placeholder-shown, which only works with a one-space placeholder.
+    // The floating label needs :placeholder-shown, which needs a one-space placeholder.
     it('keeps its own placeholder even if the caller passes one', () => {
         const wrapper = mountField({}, { placeholder: 'ada@example.com' })
 

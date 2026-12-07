@@ -11,7 +11,7 @@ afterEach(() => vi.restoreAllMocks())
 
 const emptyPage = { render: () => null }
 
-// Stands in for the "Password updated" pop-up of feature 11: the modal reports its closing, the host redirects.
+/** Stands in for the "Password updated" host: the modal closes, the host redirects. */
 const PasswordUpdatedHost = defineComponent({
     setup() {
         const router = useRouter()

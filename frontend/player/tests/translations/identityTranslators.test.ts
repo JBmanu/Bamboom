@@ -4,7 +4,7 @@ import { identityTranslators } from '../utils/identityTranslators.ts'
 
 describe('identityTranslators', () => {
     it('has a vocabulary for every supported language', () => {
-        // Also keeps the tests that loop over the translators honest: with none found, they would pass without checking anything.
+        // With no translators found, the looping tests would pass checking nothing.
         expect(identityTranslators.map(({ language }) => language).sort()).toEqual([...SUPPORTED_LANGUAGES].sort())
     })
 })

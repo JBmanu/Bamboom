@@ -1,4 +1,4 @@
-// Copy of common/tests/utils/installDialogStub.ts: player tests cannot import from common's tests. Keep the two in sync.
+// Copy of common/tests/utils/installDialogStub.ts: player tests cannot import from common's tests. Keep the two in sync
 const OPEN_ATTRIBUTE = 'open'
 const CLOSE_EVENT = 'close'
 const CANCEL_EVENT = 'cancel'
@@ -11,7 +11,7 @@ export function installDialogStub(): void {
     const dialogPrototype = HTMLDialogElement.prototype
     dialogPrototype.getAnimations = () => []
 
-    // Stricter than the spec on purpose: a second call throws, so our own guard gets tested.
+    // Stricter than the spec: a second call throws, so our guard is tested.
     dialogPrototype.showModal = function showModal(this: HTMLDialogElement) {
         if (this.hasAttribute(OPEN_ATTRIBUTE)) throw new DOMException('The dialog is already open.', 'InvalidStateError')
         this.setAttribute(OPEN_ATTRIBUTE, '')

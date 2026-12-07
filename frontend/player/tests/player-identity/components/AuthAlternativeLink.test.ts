@@ -7,7 +7,7 @@ const TARGET_PATH = '/target'
 const question = 'Already have an account?'
 const linkLabel = 'Log in now'
 
-// RouterLink needs a router to read the current route and to navigate: a real one, in memory.
+/** RouterLink needs a real router: an in-memory one. */
 async function mountWithRouter() {
     const emptyPage = { render: () => null }
     const router = createRouter({

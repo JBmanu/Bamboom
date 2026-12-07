@@ -3,7 +3,7 @@ export type PasswordStrengthLevel = 0 | 1 | 2 | 3 | 4
 
 let checkerReady: ReturnType<typeof buildChecker> | undefined
 
-// One shared promise: concurrent calls, and a preload followed by a check, load the dictionaries once.
+/** One shared promise: the dictionaries load once, whoever asks first. */
 function loadChecker() {
     checkerReady ??= buildChecker()
     return checkerReady
@@ -11,11 +11,11 @@ function loadChecker() {
 
 /** Starts loading the dictionaries without checking anything: called when the person reaches the password field, so they are ready at the first key. */
 export function preloadPasswordStrength(): void {
-    // Only a head start: a failure is left to `assessPasswordStrength`, which waits for the same promise.
+    // Head start only: assessPasswordStrength reports the failure.
     loadChecker().catch(() => undefined)
 }
 
-// Dynamic imports: the dictionaries are heavy and only needed once the person starts typing a password.
+/** Dynamic imports: the dictionaries are heavy and needed only once typing starts. */
 async function buildChecker() {
     const [{ ZxcvbnFactory }, common, english, italian] = await Promise.all([
         import('@zxcvbn-ts/core'),

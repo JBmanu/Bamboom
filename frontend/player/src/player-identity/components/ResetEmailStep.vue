@@ -21,7 +21,6 @@ const { form, serverFailure, isSubmitting, submitUnlessWaiting, translateFirstEr
     formElement: emailFormElement,
     submitValidValues: async ({ email }) => {
         const answer = await authService.requestResetCode({ email })
-        // A refusal goes back to the banner and the flow does not move: nothing was sent.
         if (!answer.ok) return answer.failure
         resetFlow.markCodeRequested(email, answer.value.resendAllowedAt)
         return undefined

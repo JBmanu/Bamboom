@@ -14,7 +14,7 @@ describe('session expiry in the app', () => {
         const authService = app.runWithContext(() => inject(authServiceKey))
         expect(session.isSignedIn).toBe(true) // precondition: the person starts inside
 
-        // The only call of the port that can say "session expired" today: a Google sign-up that is no longer pending.
+        // Today only this call can answer "session expired".
         await authService?.completeGoogleProfile({ username: ADA_FROM_GOOGLE.username })
 
         await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(LOGIN_PATH))

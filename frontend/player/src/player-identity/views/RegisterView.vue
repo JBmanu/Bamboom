@@ -48,7 +48,6 @@ const { form, serverFailure, isSubmitting, isFieldValueValid, submitUnlessWaitin
         const answer = await authService.register(newAccount)
         if (!answer.ok) return answer.failure
         session.startSession(answer.value)
-        // Opening this page again lets the route guard decide where a signed-in person goes: this module does not know the home.
         await router.replace({ path: REGISTER_PATH, force: true })
         return undefined
     }

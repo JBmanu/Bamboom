@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import hero from '../../resource/image/layout/bamboo/bamboo-explosion-1.png?as=picture'
 
-// Guards the wiring, not the library: if imagePipeline() leaves vite.config.ts, this import stops being a Picture.
+// Guards the wiring: without imagePipeline() in vite.config.ts this import is no Picture.
 describe('player image pipeline', () => {
     it('turns a source image into AVIF and WebP sources', () => {
         expect(Object.keys(hero.sources)).toEqual(['avif', 'webp'])

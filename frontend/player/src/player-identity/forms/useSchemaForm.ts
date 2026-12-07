@@ -11,7 +11,6 @@ const SERVER_MESSAGE_KEY = 'onServer'
 
 type FieldName<Schema extends z.ZodMiniObject> = Extract<keyof z.input<Schema>, string>
 
-// Schema is whatever schema the caller passes: field names and value types come from it.
 type SchemaFormOptions<Schema extends z.ZodMiniObject> = {
     schema: Schema
     defaultValues: z.input<Schema>
@@ -36,12 +35,12 @@ export function useSchemaForm<Schema extends z.ZodMiniObject>(options: SchemaFor
     const form = useForm({
         defaultValues: options.defaultValues,
         validationLogic: revalidateLogic(),
-        // A new edit makes the server's message about that field out of date.
+        // A new edit makes the server's message on that field stale.
         listeners: {
             onChange: ({ fieldApi }) => setServerMessage(fieldApi.name, undefined)
         },
         validators: {
-            // Our validator, not the bare schema: it keeps the numbers a message needs ({ minimum }) and the first-message rule.
+            // Our validator, not the bare schema: it keeps message numbers and the first-message rule.
             onDynamic: ({ value }) => {
                 const validation = validateInput(options.schema, value)
                 return validation.ok ? undefined : { fields: validation.failure.fieldMessages }
@@ -50,7 +49,7 @@ export function useSchemaForm<Schema extends z.ZodMiniObject>(options: SchemaFor
         onSubmit: async ({ value }) => {
             const validation = validateInput(options.schema, value)
             if (!validation.ok) return
-            serverFailure.value = undefined // new attempt: forget the old refusal
+            serverFailure.value = undefined
             const refusal = await options.submitValidValues(validation.value)
             if (refusal) showRefusal(refusal)
         }
@@ -59,15 +58,13 @@ export function useSchemaForm<Schema extends z.ZodMiniObject>(options: SchemaFor
     /** Puts a refusal where the person looks: under its field, or in the banner when it is about no field in particular. */
     function showRefusal(refusal: Failure | ValidationFailure<FieldName<Schema>>) {
         if (refusal.kind === 'validation') {
-            // Form order, not the server's: the focus goes to the first field the person sees.
-            const refusedFields = fieldNames.filter((fieldName) => refusal.fieldMessages[fieldName])
-            for (const fieldName of refusedFields) setServerMessage(fieldName, refusal.fieldMessages[fieldName])
-            if (refusedFields[0]) focusField(refusedFields[0])
+            const refusedFieldsInFormOrder = fieldNames.filter((fieldName) => refusal.fieldMessages[fieldName])
+            for (const fieldName of refusedFieldsInFormOrder) setServerMessage(fieldName, refusal.fieldMessages[fieldName])
+            if (refusedFieldsInFormOrder[0]) focusField(refusedFieldsInFormOrder[0])
             return
         }
         const fieldName = options.fieldOfFailure?.[refusal.code]
         if (fieldName) {
-            // A failure is a single message key with no numbers: the same shape a field message needs.
             setServerMessage(fieldName, { key: refusal.messageKey, values: {} })
             focusField(fieldName)
             return
@@ -92,8 +89,8 @@ export function useSchemaForm<Schema extends z.ZodMiniObject>(options: SchemaFor
     /** Enter submits even while the button is loading: this blocks the second submit. */
     function submitUnlessWaiting() {
         if (isSubmitting.value) return
-        forgetAllServerMessages() // before the submit: a leftover message would count as an invalid field and block it
-        void form.handleSubmit() // isSubmitting already tells when it ends
+        forgetAllServerMessages()
+        void form.handleSubmit()
     }
 
     /** A field can have several errors: show the first, translated. */
@@ -110,7 +107,7 @@ export function useSchemaForm<Schema extends z.ZodMiniObject>(options: SchemaFor
 
     /** Empties a field without validating, or "required" would appear under the error banner. */
     function emptyField(fieldName: Extract<keyof z.input<Schema>, string>) {
-        // TanStack wants exact field keys; with a generic schema TypeScript can't prove ours is one.
+        // Generic schema: TypeScript cannot prove the key is a field of the form.
         form.setFieldValue(fieldName as never, '' as never, { dontValidate: true })
     }
 

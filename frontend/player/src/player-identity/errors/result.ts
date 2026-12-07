@@ -4,7 +4,7 @@
  */
 export type Result<Value, Reason> = { readonly ok: true; readonly value: Value } | { readonly ok: false; readonly failure: Reason }
 
-// `never` on the unused side lets one success fit any Result<Value, ...>, and one failure any Result<..., Reason>.
+/** `never` on the unused side lets one success fit any Result, and one failure too. */
 export function succeed<Value>(value: Value): Result<Value, never> {
     return { ok: true, value }
 }

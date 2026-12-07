@@ -101,7 +101,7 @@ async function cancelProfileAndGoTo(path: string) {
                         @blur="field.handleBlur"
                     />
                 </form.Field>
-                <!-- Shown, not part of the form values: Google already vouched for it. -->
+                <!-- Read-only, outside the form values: Google already vouched for it. -->
                 <VTextField
                     :label="t('playerIdentity.completeGoogleProfile.emailLabel')"
                     :icon="EmailFieldIcon"
@@ -129,7 +129,7 @@ async function cancelProfileAndGoTo(path: string) {
             {{ t('playerIdentity.completeGoogleProfile.useAnotherEmail') }}
         </VButton>
 
-        <!-- Not AuthAlternativeLink: this one must cancel the pending profile before leaving. -->
+        <!-- Not AuthAlternativeLink: it must cancel the pending profile first. -->
         <p class="text-center text-sm">
             {{ t('playerIdentity.completeGoogleProfile.loginQuestion') }}
             <button type="button" class="font-semibold text-link underline" @click="cancelProfileAndGoTo(LOGIN_PATH)">

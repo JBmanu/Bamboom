@@ -36,7 +36,6 @@ export function createHttpGoogleProfileMethods(
         },
 
         async cancelGoogleProfile() {
-            // Route: DELETE /google/pending-profile. Success: 204. Failures: empty list.
             const answer = await sendIdentityRequest(connection, { method: 'DELETE', path: '/google/pending-profile' })
             if (!answer.ok) return answer
             if (answer.value.status === 204) return succeed(undefined)

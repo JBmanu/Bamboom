@@ -11,7 +11,6 @@ type RestorableSession = Pick<ReturnType<typeof useSessionStore>, 'startSession'
 export async function restoreSession(authService: AuthService, session: RestorableSession): Promise<void> {
     const result = await authService.fetchCurrentPlayer()
     if (!result.ok) {
-        // The server did not answer: the person is treated as signed out, but the hint says they probably were not.
         session.leaveSignedOutKeepingHint()
         return
     }

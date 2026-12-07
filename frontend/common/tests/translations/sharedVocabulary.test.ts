@@ -7,10 +7,10 @@ import italian from '../../src/translations/vocabulary/it.ts'
 
 type Messages = { [key: string]: string | Messages }
 
-// Each language is named in its own language, so a visitor can find theirs whatever language the page is in.
+/** Each language named in itself, so visitors find theirs. */
 const LANGUAGE_NAMES: Record<Language, string> = { en: 'English', it: 'Italiano' }
 
-// Record<Language, …> turns a missing file into a compile error as soon as a language is added.
+/** Record<Language, …>: a missing file fails to compile once a language is added. */
 const messagesByLanguage: Record<Language, Messages> = { en: english, it: italian }
 
 function keyPathsOf(messages: Messages, parentPath = ''): string[] {

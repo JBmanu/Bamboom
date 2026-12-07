@@ -23,7 +23,7 @@ defineSlots<{
     end?(): unknown
 }>()
 
-// Our handler runs before the caller's own one, so stopping it here also silences theirs.
+/** Runs before the caller's handler, so stopping here silences theirs too. */
 function blockClickWhileLoading(event: MouseEvent) {
     if (props.href || !props.loading) return
     event.preventDefault() // a submit button must not send the form

@@ -19,7 +19,6 @@ export async function awaitAsResult<Value, Reason>(
     describeFailure: (cause: unknown) => Reason
 ): Promise<Result<Value, Reason>> {
     try {
-        // `await` inside the try: it catches a rejection, and also an exception thrown before any promise exists.
         return succeed(await operation())
     } catch (cause: unknown) {
         return fail(describeFailure(cause))

@@ -1,6 +1,5 @@
 import { createI18n } from 'vue-i18n'
 
-// Every vocabulary file of the module, whatever the languages are: a new language needs no change here.
 const vocabularyFiles = import.meta.glob<{ default: object }>('../../src/player-identity/vocabulary/*.ts', { eager: true })
 
 /**

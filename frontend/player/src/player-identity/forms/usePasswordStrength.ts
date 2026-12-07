@@ -25,7 +25,7 @@ export function usePasswordStrength(password: Ref<string>, personalInputs: Ref<r
             return
         }
         const assessedLevel = await assessPasswordStrength(currentPassword, currentInputs)
-        // The check is async: an older answer can arrive after a newer edit and must not overwrite it.
+        // An older async answer must not overwrite a newer edit.
         if (password.value === currentPassword) {
             level.value = assessedLevel
         }

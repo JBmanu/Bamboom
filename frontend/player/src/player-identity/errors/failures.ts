@@ -6,7 +6,7 @@ const TREATMENT = { field: 'field', banner: 'banner', redirectToLogin: 'redirect
 export type FailureKind = keyof typeof KINDS
 export type FailureTreatment = keyof typeof TREATMENT
 
-// `const` type parameters keep the exact code and treatment as types, so a failure can be narrowed by its `code`.
+/** `const` type parameters keep code and treatment literal, so a failure narrows by `code`. */
 const domain = <const Code extends string, const Treatment extends FailureTreatment>(code: Code, treatment: Treatment) =>
     ({ code, kind: KINDS.domain, treatment }) as const
 

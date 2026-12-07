@@ -56,7 +56,7 @@ async function bundleDefaultExportOf(file: string): Promise<Messages> {
 }
 
 beforeAll(async () => {
-    // used realpath because macOS work with simbol for path
+    // realpath: on macOS the temp folder sits behind a symlink.
     appSource = await realpath(await mkdtemp(join(tmpdir(), 'translations-plugin-')))
     await Promise.all(
         Object.entries(FAKE_APP_FILES).map(async ([path, content]) => {

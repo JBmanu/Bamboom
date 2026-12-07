@@ -11,11 +11,10 @@ type RouterLike = { afterEach(hook: AfterNavigationHook): unknown }
 export function installFocusAfterNavigation(router: RouterLike): void {
     let isFirstNavigation = true
 
-    router.afterEach((_to, _from, failure) => {
+    router.afterEach((_to, _from, navigationFailure) => {
         const wasFirstNavigation = isFirstNavigation
         isFirstNavigation = false
-        // A failed navigation (for example a click on the page already open) did not change the page.
-        if (failure || wasFirstNavigation) return
+        if (navigationFailure || wasFirstNavigation) return
         document.querySelector('main')?.focus({ preventScroll: true })
     })
 }

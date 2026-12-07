@@ -2,7 +2,7 @@
 import { usePreferredReducedMotion } from '@vueuse/core'
 import { AnimatePresence, domAnimation, LazyMotion, m } from 'motion-v'
 
-// The classes of the parent land on the element that is animated, not on the wrapper of the library.
+// Parent classes go on the animated element, not on the library's wrapper.
 defineOptions({ inheritAttrs: false })
 
 /** `stepName` names what is on screen: when it changes, the old step fades out and only then the new one fades in. */

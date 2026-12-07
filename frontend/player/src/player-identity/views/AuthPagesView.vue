@@ -18,9 +18,7 @@ watch(
 <template>
     <AuthLayout>
         <RouterView v-slot="{ Component: AccessPage, route }">
-            <!-- out-in: the old card leaves before the new one arrives, so there are never two cards or two forms. -->
             <Transition :name="cardTransition" mode="out-in">
-                <!-- The key makes every page a new card: without it Vue would reuse the div and nothing would turn. -->
                 <div
                     v-if="AccessPage"
                     :key="route.path"

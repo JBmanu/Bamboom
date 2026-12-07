@@ -20,7 +20,6 @@ const PLAYER = 'player/src/main.ts'
 const PLAYER_OTHER = 'player/src/other.ts'
 const ADMIN = 'admin/src/main.ts'
 
-// with the other fixture files
 const APP_ROUTER = 'player/src/app/router.ts'
 const IDENTITY_INDEX = 'player/src/player-identity/index.ts'
 const IDENTITY_ROUTES = 'player/src/player-identity/routes.ts'
@@ -83,7 +82,7 @@ export const ACCEPTED: Accepted[] = [
     accept('the session store using pinia and vue', { [IDENTITY_STORE]: ['pinia', 'vue'] })
 ]
 
-// A dynamic import() is still a dependency: the cases with `lazy` prove it is caught like a static one.
+/** Cases with `lazy` prove a dynamic import() is caught like a static one. */
 export const FLAGGED: Flagged[] = [
     flag('build tooling reached through a helper', [RULE.BUILD_TOOLING, RULE.NODE_DEPS], {
         [BARREL]: [HELPER],
