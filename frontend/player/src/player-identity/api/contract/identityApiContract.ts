@@ -178,7 +178,7 @@ export interface components {
                 [key: string]: components["schemas"]["FieldViolation"];
             };
         };
-        /** @description The body is not readable JSON, or its JSON is not an object. */
+        /** @description The body is not readable JSON, not an object, or has a field the operation does not know. */
         MalformedRequestProblem: components["schemas"]["Problem"] & {
             /** @constant */
             code: "malformed-request";

@@ -7,7 +7,7 @@ import { sendProblem } from '../../../../src/adapters/inbound/http/problems/send
 export const PUBLIC_ORIGIN = 'https://bamboom.test'
 export const SECRET_IN_AN_ERROR = 'mongodb://admin:database-password@cluster'
 
-/** Routes that only exist in the tests, to reach every path of the app around them. */
+/** Routes that only exist in the tests, to reach every path of the app around them; the last two answer operations of the contract. */
 function createProbeRoutes() {
     const probeRoutes = Router()
     probeRoutes.get('/probe', (_request, response) => {
@@ -29,6 +29,12 @@ function createProbeRoutes() {
     probeRoutes.get('/probe/problems/:code', (request, response) => {
         sendProblem(response, request.params.code as ProblemCode)
     })
+    probeRoutes.post('/accounts', (request, response) => {
+        response.status(201).json({ username: request.body.username, email: request.body.email })
+    })
+    probeRoutes.get('/google/pending-profile', (_request, response) => {
+        response.json({ profile: 'an answer the contract does not allow' })
+    })
     return probeRoutes
 }
 
@@ -36,6 +42,11 @@ function createProbeRoutes() {
 export function createTestIdentityApp() {
     const logLines: string[] = []
     const logger = pino({}, { write: (line: string) => logLines.push(line) })
-    const app = createIdentityApp({ logger, publicOrigin: PUBLIC_ORIGIN, identityRoutes: createProbeRoutes() })
+    const app = createIdentityApp({
+        logger,
+        publicOrigin: PUBLIC_ORIGIN,
+        identityRoutes: createProbeRoutes(),
+        checksResponsesAgainstContract: true,
+    })
     return { app, logLines }
 }

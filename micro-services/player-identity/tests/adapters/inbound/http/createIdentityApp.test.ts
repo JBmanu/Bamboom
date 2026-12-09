@@ -149,3 +149,67 @@ describe('request logs', () => {
         expect(logs).not.toContain('password-from-the-form')
     })
 })
+
+describe('requests against the contract', () => {
+    const { app } = createTestIdentityApp()
+    const register = (body: unknown) =>
+        request(app)
+            .post('/api/identity/accounts')
+            .send(body as object)
+
+    it('given fields that break their rules, when they arrive, then the answer is invalid-input with the first rule of each', async () => {
+        const response = await register({ username: 'a!', email: '', password: 'p'.repeat(129) })
+
+        expect(response.status).toBe(400)
+        expect(response.body).toEqual({
+            ...problemOf(400, 'invalid-input', 'Invalid input'),
+            fields: {
+                username: { rule: 'username-too-short', limits: { minimum: 3 } },
+                email: { rule: 'required' },
+                password: { rule: 'password-too-long', limits: { maximum: 128 } },
+            },
+        })
+    })
+
+    it('given spaces around the username and the email, when they arrive, then they are trimmed and the password keeps its own', async () => {
+        const sevenCharactersWithinSpaces = ' 1234567 '
+
+        const response = await register({ username: '  ada_99 ', email: ' ada@example.com  ', password: sevenCharactersWithinSpaces })
+
+        expect(response.status).toBe(201)
+        expect(response.body).toEqual({ username: 'ada_99', email: 'ada@example.com' })
+    })
+
+    it.each([
+        ['a list', [{ username: 'ada' }]],
+        ['a field the operation does not know', { username: 'ada', email: 'ada@example.com', password: 'long enough', isAdmin: true }],
+    ])('given a body with %s, when it arrives, then the answer is malformed-request', async (_shape, body) => {
+        const response = await register(body)
+
+        expect(response.status).toBe(400)
+        expect(response.body).toEqual(problemOf(400, 'malformed-request', 'Malformed request'))
+    })
+
+    it.each([
+        ['as text', (change: request.Test) => change.set('Content-Type', 'text/plain').send('ada')],
+        ['without a body', (change: request.Test) => change],
+    ])('given a change sent %s, when it arrives, then the answer is unsupported-media-type', async (_shape, sendBody) => {
+        const response = await sendBody(request(app).post('/api/identity/accounts'))
+
+        expect(response.status).toBe(415)
+        expect(response.body).toEqual(problemOf(415, 'unsupported-media-type', 'Unsupported media type'))
+    })
+
+    it('given a query parameter the contract does not list, when it arrives, then it is ignored', async () => {
+        const response = await request(app).post('/api/identity/accounts?source=link').send({ username: 'ada', email: 'ada@example.com', password: 'long enough' })
+
+        expect(response.status).toBe(201)
+    })
+
+    it('given a route that answers outside the contract, when it is called in the tests, then the answer becomes server-failure', async () => {
+        const response = await request(app).get('/api/identity/google/pending-profile')
+
+        expect(response.status).toBe(500)
+        expect(response.body.code).toBe('server-failure')
+    })
+})

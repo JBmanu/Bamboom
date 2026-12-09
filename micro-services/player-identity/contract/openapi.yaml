@@ -15,7 +15,8 @@ info:
     `Sec-Fetch-Site` is not `same-origin` or, without it, whose `Origin` is not its own. A request with neither header does
     not come from a browser and is accepted. Rejections made for security never carry a `detail`.
 
-    A body that is not readable JSON, not JSON at all or too large is refused before its fields are checked.
+    A body that is too large, not sent as JSON, not readable or not the object the operation expects (for example with a
+    field it does not know) is refused with its own code, never with `invalid-input`.
 servers:
   - url: /api/identity
 paths:
@@ -429,7 +430,7 @@ components:
         - const: cross-site-request
           description: A request that changes data came from another site. The response never says which header failed.
         - const: malformed-request
-          description: The body is not readable JSON, or its JSON is not an object.
+          description: The body is not readable JSON, not an object, or has a field the operation does not know.
         - const: unsupported-media-type
           description: The body is not sent as `application/json`.
         - const: request-too-large
@@ -509,7 +510,7 @@ components:
               additionalProperties:
                 $ref: '#/components/schemas/FieldViolation'
     MalformedRequestProblem:
-      description: The body is not readable JSON, or its JSON is not an object.
+      description: The body is not readable JSON, not an object, or has a field the operation does not know.
       allOf:
         - $ref: '#/components/schemas/Problem'
         - type: object
