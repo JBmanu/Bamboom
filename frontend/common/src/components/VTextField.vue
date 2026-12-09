@@ -30,7 +30,7 @@ const state = computed(() => {
     return props.valid ? 'valid' : undefined
 })
 
-// class and style belong to the outer box; type, autocomplete, disabled… belong to the input.
+/** class and style go on the outer box, everything else on the input. */
 const inputAttributes = computed(() => Object.fromEntries(Object.entries(attrs).filter(([name]) => name !== 'class' && name !== 'style')))
 </script>
 

@@ -1,9 +1,17 @@
 <script setup lang="ts">
-import { VBanner, VButton, VPasswordField, VStrengthMeter, VModal, VIcon, VCollapseTransition } from '@bamboom/common'
+import {
+    PasswordFieldIcon,
+    SaveNewPasswordIcon,
+    VBanner,
+    VButton,
+    VCollapseTransition,
+    VIcon,
+    VModal,
+    VPasswordField,
+    VStrengthMeter
+} from '@bamboom/common'
 import { computed, onMounted, ref, shallowRef, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import LockIcon from '~icons/ph/lock-fill'
-import SparkleIcon from '~icons/ph/sparkle-fill'
 import AuthAlternativeLink from '../components/AuthAlternativeLink.vue'
 import AuthPageHeader from '../components/AuthPageHeader.vue'
 import { usePasswordStrength } from '../forms/usePasswordStrength.ts'
@@ -73,13 +81,15 @@ onMounted(() => focusField('password'))
             <VBanner variant="error">{{ t(shownFailure.messageKey) }}</VBanner>
         </VCollapseTransition>
 
-        <VButton v-if="mustStartAgain" class="auth-submit" @click="startAgain">{{ t('playerIdentity.newPassword.startAgain') }}</VButton>
+        <VButton v-if="mustStartAgain" class="auth-submit" @click="startAgain">
+            {{ t('playerIdentity.newPassword.startAgain') }}
+        </VButton>
 
         <form ref="newPasswordFormElement" novalidate class="auth-form" @submit.prevent="submitUnlessWaiting">
             <form.Field v-slot="{ field }" name="password">
                 <VPasswordField
                     :label="t('playerIdentity.newPassword.passwordLabel')"
-                    :icon="LockIcon"
+                    :icon="PasswordFieldIcon"
                     name="password"
                     autocomplete="new-password"
                     :model-value="field.state.value"
@@ -94,7 +104,9 @@ onMounted(() => focusField('password'))
 
             <VButton type="submit" :loading="isSubmitting" :disabled="mustStartAgain" class="auth-submit">
                 {{ t('playerIdentity.newPassword.submit') }}
-                <template #end><VIcon :icon="SparkleIcon" /></template>
+                <template #end>
+                    <VIcon :icon="SaveNewPasswordIcon" />
+                </template>
             </VButton>
         </form>
 

@@ -6,7 +6,7 @@ import { mountWithTranslations } from '../utils/mountWithTranslations.ts'
 
 enableAutoUnmount(afterEach)
 
-// A form like the login screen will be: it only reports that it was submitted.
+/** A login-like form that only reports its submit. */
 const SignInForm = defineComponent({
     props: { loading: Boolean },
     emits: ['submit'],

@@ -1,4 +1,4 @@
-// Build-time plugins only. Node loads this from vite.config.ts, so keep the ".ts" extensions.
+// Build-time only: Node loads this from vite.config.ts, keep the ".ts" extensions.
 
 export { iconsPlugin } from './iconsPlugin.ts'
 export { themeInitPlugin } from '../theme/themeInit.ts'

@@ -23,7 +23,7 @@ function mountCollapse(content: string) {
     return mount(VCollapseTransition, {
         props: { content },
         slots: { default: ({ content }: { content: unknown }) => h('p', { 'data-test': 'block' }, String(content)) },
-        // Test Utils replaces transitions with stubs, and the exit of motion-v is built on Vue's own transition.
+        // motion-v's exit uses Vue's transition, which Test Utils stubs by default.
         global: { stubs: { transition: false } },
         attachTo: document.body
     })

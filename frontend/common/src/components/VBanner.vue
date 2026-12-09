@@ -8,7 +8,7 @@ import VSpinner from './VSpinner.vue'
 
 type Variant = 'info' | 'success' | 'error' | 'loading'
 
-// One entry per variant: a new variant is one line here and one rule in the CSS.
+/** A new variant is one line here and one CSS rule. */
 const VARIANTS: Record<Variant, { role: 'status' | 'alert'; icon?: Component }> = {
     info: { role: 'status', icon: InfoIcon },
     success: { role: 'status', icon: CheckCircleIcon },

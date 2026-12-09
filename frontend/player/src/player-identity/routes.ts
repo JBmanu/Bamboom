@@ -5,7 +5,7 @@ import { resetFlowSteps } from './stores/useResetFlowStore.ts'
 
 export const playerIdentityRoutes: RouteRecordRaw[] = [
     {
-        // A parent without its own path would capture "/" and hide the home: it gets an address that only redirects.
+        // Own path: a pathless parent would capture "/" and hide the home.
         path: AUTH_LAYOUT_PATH,
         component: () => import('./views/AuthPagesView.vue'),
         redirect: LOGIN_PATH,

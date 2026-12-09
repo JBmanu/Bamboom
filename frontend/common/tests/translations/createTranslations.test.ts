@@ -62,7 +62,7 @@ describe('chooseStartingLanguage', () => {
         expect(chooseStartingLanguage('IT', [browserTags.american])).toBe(languages.en)
     })
 
-    // The odd casing and the bare "it" are deliberate: they are the forms the browser may report.
+    // Odd casing and bare "it" on purpose: browsers report them.
     it.each([
         ['it', languages.it],
         [browserTags.italian, languages.it],

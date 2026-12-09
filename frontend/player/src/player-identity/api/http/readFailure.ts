@@ -4,6 +4,7 @@ import type { ConnectionFailure } from '../services/authService.ts'
 import { computeWaitEnd } from './computeWaitEnd.ts'
 import type { IdentityAnswer } from './sendIdentityRequest.ts'
 import { translateInvalidInput } from './translateInvalidInput.ts'
+import { readBodyField } from './readBodyField.ts'
 
 /** A failure as the screens receive it: "too many attempts" always comes with the moment to try again. */
 type ReadFailure<Accepted extends Failure> = Accepted extends Failure<'tooManyAttempts'> ? TooManyAttempts : Accepted
@@ -21,10 +22,10 @@ export type ExpectedFailures<Accepted extends Failure, Field extends string> = {
 const INVALID_INPUT_CODE = 'invalid-input'
 const FIRST_SERVER_ERROR_STATUS = 500
 
-const readProblemCode = (body: unknown) =>
-    typeof body === 'object' && body !== null && 'code' in body && typeof body.code === 'string' ? body.code : undefined
-
-const readInvalidFields = (body: unknown) => (typeof body === 'object' && body !== null && 'fields' in body ? body.fields : undefined)
+function readProblemCode(body: unknown) {
+    const code = readBodyField(body, 'code')
+    return typeof code === 'string' ? code : undefined
+}
 
 /**
  * Turns an answer that is not a success into the failure the port promises for this method.
@@ -40,7 +41,7 @@ export function readFailure<Accepted extends Failure, Field extends string = nev
     if (code === failures.serverFailure.code) return failures.serverFailure
 
     if (code === INVALID_INPUT_CODE) {
-        const validationFailure = translateInvalidInput(readInvalidFields(answer.body), expected.formFields ?? [])
+        const validationFailure = translateInvalidInput(readBodyField(answer.body, 'fields'), expected.formFields ?? [])
         return validationFailure === undefined ? failures.unexpectedResponse : (validationFailure as FieldValidationFailure<Field>)
     }
 

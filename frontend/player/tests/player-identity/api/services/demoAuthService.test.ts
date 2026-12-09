@@ -19,7 +19,7 @@ describe('createDemoAuthService', () => {
         const service = createDemoAuthService()
         let hasAnswered = false
 
-        // `then` raises the flag the moment the answer arrives: the test can look at it while the clock is stopped.
+        // `then` flags the arrival, so the test can check it with the clock stopped.
         const answer = service.fetchCurrentPlayer().then((result) => {
             hasAnswered = true
             return result

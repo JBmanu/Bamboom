@@ -11,7 +11,7 @@ export const MISSING_AUTH_SERVICE_MESSAGE = '[player-identity] No AuthService wa
  * instead of breaking, and says in the console what is missing.
  */
 export function useAuthService(): AuthService {
-    // The explicit `undefined` default tells Vue the service may be missing: the message below replaces its warning.
+    // Explicit `undefined` default: our message replaces Vue's missing-injection warning.
     const providedService = inject(authServiceKey, undefined)
     if (providedService) return providedService
     console.error(MISSING_AUTH_SERVICE_MESSAGE)

@@ -4,6 +4,7 @@ import { createHttpAuthService } from '../../../../src/player-identity/api/http/
 import { succeed } from '../../../../src/player-identity/errors/result.ts'
 import { portMethodNames } from '../authServiceContract.ts'
 import { identityApi, identityApiServer, testConnection, useIdentityApiServer } from '../../../utils/identityApiServer.ts'
+import { ADA } from '../../../utils/testAccounts.ts'
 
 describe('createHttpAuthService', () => {
     useIdentityApiServer()
@@ -17,6 +18,6 @@ describe('createHttpAuthService', () => {
 
         const service = createHttpAuthService(testConnection)
 
-        expect(await service.requestResetCode({ email: 'ada@example.com' })).toEqual(succeed({ resendAllowedAt: testConnection.now() + 1_000 }))
+        expect(await service.requestResetCode({ email: ADA.email })).toEqual(succeed({ resendAllowedAt: testConnection.now() + 1_000 }))
     })
 })

@@ -10,7 +10,6 @@ describe('VIcon', () => {
         expect(render().element.tagName.toLowerCase()).toBe('svg')
     })
 
-    // Most icons only decorate a text that already says the same thing.
     it('is hidden from assistive technology by default', () => {
         const icon = render()
 

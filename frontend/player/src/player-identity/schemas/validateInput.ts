@@ -30,6 +30,6 @@ export function validateInput<Schema extends z.ZodMiniObject>(
         const field = issue.path[0]
         if (typeof field === 'string') fieldMessages[field] ??= { key: issue.message, values: valuesOf(issue) } // check order: the first wins
     }
-    // The cast narrows the keys to the fields of this schema: TypeScript cannot know that every path starts with one of them.
+    // Every path starts with a field of this schema, which TypeScript cannot know.
     return fail({ kind: 'validation', fieldMessages } as ValidationFailure<FieldOf<Schema>>)
 }

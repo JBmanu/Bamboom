@@ -25,7 +25,7 @@ const options = computed(() => SUPPORTED_LANGUAGES.map((value) => ({ value, name
 const languageCode = computed(() => language.value.toUpperCase())
 const buttonLabel = computed(() => t('common.language.current', { name: t(nameKeyOf(language.value)), code: languageCode.value }))
 
-// The browser opens and closes the panel (Esc, click outside); we only follow its state.
+/** The browser opens and closes the panel; we only mirror its state. */
 function followPanelState(event: Event) {
     isOpen.value = (event as ToggleEvent).newState === 'open'
 }

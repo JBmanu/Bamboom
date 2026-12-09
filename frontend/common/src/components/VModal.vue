@@ -12,8 +12,7 @@ const props = defineProps<{
     open: boolean
 }>()
 
-// `close` must be declared: otherwise the parent's @close would also land on the <dialog> as a native
-// listener and run a second time.
+// Declared, or the parent's @close would also hit <dialog> natively and run twice.
 const emit = defineEmits<{
     /** The person closed the modal (Escape, backdrop or close button). Not sent when the parent sets `open` to false. */
     'update:open': [open: boolean]

@@ -20,7 +20,7 @@ const EXPANDED = { height: 'auto', opacity: 1 }
 const contentVersion = ref(0)
 const hasFinishedEntering = ref(false)
 
-// A new version is a new element: the old block leaves, and a screen reader announces the new one.
+// A new version is a new element, so a screen reader announces it.
 watch(
     () => props.content,
     () => {
@@ -29,15 +29,14 @@ watch(
     }
 )
 
-// Clipping is needed only while the height changes: afterwards it would cut the focus outlines. Motion would apply
-// `overflow` as soon as the animation starts, and did not apply its `transitionEnd`: we release it at the end.
+/** Clip only while the height changes; motion skips `transitionEnd`, so we release it here. */
 const shownState = computed(() => (hasFinishedEntering.value ? { ...EXPANDED, overflow: 'visible' } : EXPANDED))
 
 function releaseClipAfterEntering(finishedState: unknown) {
     if (finishedState !== COLLAPSED) hasFinishedEntering.value = true
 }
 
-// Read once: switching tree while the content is shown would mount it again and lose what was typed in it.
+/** Read once: switching tree while shown would remount and lose the typed text. */
 const isMotionReduced = usePreferredReducedMotion().value === 'reduce'
 </script>
 

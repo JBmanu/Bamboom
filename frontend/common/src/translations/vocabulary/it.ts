@@ -1,4 +1,4 @@
-// `satisfies`, not a typed constant: the Vite i18n plugin only accepts an object literal as default export.
+// `satisfies`, not a typed const: the i18n plugin needs an object literal default export.
 import type en from './en'
 
 export default {

@@ -1,6 +1,5 @@
-// English is the source of truth for the keys: every other language must match it (see it.ts).
+// Source of truth for the keys: every language must match it.
 export default {
-    // en.ts
     theme: {
         label: 'Theme',
         system: 'System',

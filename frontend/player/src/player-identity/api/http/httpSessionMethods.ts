@@ -4,8 +4,7 @@ import type { AuthService } from '../services/authService.ts'
 import { readFailure } from './readFailure.ts'
 import { readPlayer } from './readPlayer.ts'
 import { type IdentityConnection, sendIdentityRequest } from './sendIdentityRequest.ts'
-
-const readSignedInPlayer = (body: unknown) => (typeof body === 'object' && body !== null && 'player' in body ? body.player : undefined)
+import { readBodyField } from './readBodyField.ts'
 
 /** Who is signed in, signing in and out, and registering, through the routes `/session` and `/accounts` of the contract. */
 export function createHttpSessionMethods(connection: IdentityConnection): Pick<AuthService, 'fetchCurrentPlayer' | 'logIn' | 'logOut' | 'register'> {
@@ -14,7 +13,7 @@ export function createHttpSessionMethods(connection: IdentityConnection): Pick<A
             const answer = await sendIdentityRequest(connection, { method: 'GET', path: '/session' })
             if (!answer.ok) return answer
             if (answer.value.status === 200) {
-                const signedInPlayer = readSignedInPlayer(answer.value.body)
+                const signedInPlayer = readBodyField(answer.value.body, 'player')
                 if (signedInPlayer === null) return succeed(undefined)
                 const player = readPlayer(signedInPlayer)
                 if (player !== undefined) return succeed(player)
