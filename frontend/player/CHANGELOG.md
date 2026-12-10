@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0](https://github.com/JBmanu/Bamboom/compare/player-frontend-v0.17.0...player-frontend-v0.18.0) (2026-12-10)
+
+
+### Features
+
+* **player-identity:** add the http foundation and contract 0.3.0 ([#206](https://github.com/JBmanu/Bamboom/issues/206)) ([745dcd2](https://github.com/JBmanu/Bamboom/commit/745dcd27163e6da419e15036eb8b3d670b60be8b))
+
 ## [0.17.0](https://github.com/JBmanu/Bamboom/compare/player-frontend-v0.16.0...player-frontend-v0.17.0) (2026-12-03)
 
 

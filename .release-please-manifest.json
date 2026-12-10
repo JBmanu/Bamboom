@@ -1,6 +1,6 @@
 {
   "api-gateway": "0.2.1",
-  "frontend/player": "0.17.0",
+  "frontend/player": "0.18.0",
   "frontend/admin": "0.5.0",
   "micro-services/player-identity": "0.5.0",
   "micro-services/deck-workshop": "0.4.0",
