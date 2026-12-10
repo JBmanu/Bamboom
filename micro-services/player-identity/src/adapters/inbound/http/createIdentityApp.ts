@@ -1,0 +1,43 @@
+import express, { type Express, type Router } from 'express'
+import type { Logger } from 'pino'
+import { createRequestLogger } from './logging/createRequestLogger.ts'
+import { answerUnexpectedError, answerUnknownRoute, answerUnreadableBody } from './problems/answerFailedRequests.ts'
+import { rejectCrossSiteRequests } from './security/rejectCrossSiteRequests.ts'
+import { setSecurityHeaders } from './security/setSecurityHeaders.ts'
+import { answerContractViolations } from './validation/answerContractViolations.ts'
+import { createContractValidator } from './validation/createContractValidator.ts'
+import { trimTextFields } from './validation/trimTextFields.ts'
+
+/** The largest body any operation needs is a few hundred bytes: anything bigger is refused before it is parsed. */
+const LARGEST_BODY = '10kb'
+
+export type IdentityAppDependencies = Readonly<{
+    logger: Logger
+    /** The only origin allowed to change data, such as `https://localhost:5173`. */
+    publicOrigin: string
+    /** The operations of the contract, mounted under `/api/identity`. */
+    identityRoutes: Router
+    /** Also checks every answer against the contract: on in the tests, off in production, where it would cost each request. */
+    checksResponsesAgainstContract: boolean
+}>
+
+/** The public HTTP app of the service: security checks, logs and Problem Details around the routes of the contract. */
+export function createIdentityApp({ logger, publicOrigin, identityRoutes, checksResponsesAgainstContract }: IdentityAppDependencies): Express {
+    const app = express()
+    app.disable('x-powered-by')
+    app.use(createRequestLogger(logger), setSecurityHeaders)
+    app.get('/health', (_request, response) => {
+        response.json({ status: 'up' })
+    })
+    app.use(
+        '/api/identity',
+        rejectCrossSiteRequests(publicOrigin),
+        express.json({ limit: LARGEST_BODY }),
+        trimTextFields,
+        createContractValidator({ checksResponses: checksResponsesAgainstContract }),
+        identityRoutes,
+    )
+    app.use(answerUnknownRoute)
+    app.use(answerUnreadableBody, answerContractViolations, answerUnexpectedError)
+    return app
+}

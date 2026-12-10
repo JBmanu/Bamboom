@@ -6,6 +6,9 @@ const RULE = {
     APPLICATION_INWARD: 'application-depends-only-on-itself-and-domain',
     ADAPTERS_APART: 'adapters-do-not-know-each-other',
     ROOT_UNTOUCHED: 'nothing-imports-the-composition-root',
+    EXPRESS_INBOUND: 'express-only-in-inbound-adapters',
+    MONGODB_OUTBOUND: 'mongodb-only-in-outbound-mongodb',
+    CONFIGURATION_AT_ROOT: 'configuration-only-in-composition-root',
 } as const
 
 const ACCOUNT = 'src/domain/account/account.ts'
@@ -17,17 +20,29 @@ const LOG_IN_USE_CASE = 'src/application/use-cases/logIn.ts'
 const HTTP_SERVER = 'src/adapters/inbound/http/server.ts'
 const HTTP_ROUTES = 'src/adapters/inbound/http/routes.ts'
 const MONGODB_ACCOUNTS = 'src/adapters/outbound/mongodb/mongodbAccountRepository.ts'
+const CONFIGURATION = 'src/configuration/readConfiguration.ts'
 const COMPOSITION_ROOT = 'src/main.ts'
 
-/** A fixture project: each file lists what it imports (a project file, a package, or a project file used only as a type). */
-type Import = string | { typeOnly: string }
+/** A fixture project: each file lists what it imports (a project file or a package, possibly used only as a type). */
 export type Graph = Record<string, Import[]>
+type Import = string | { typeOnly: string }
 type Accepted = { name: string; graph: Graph }
 type Flagged = Accepted & { broken: string[] }
 
 const typeOnly = (target: string): Import => ({ typeOnly: target })
 const isProjectFile = (target: string) => /^src\/.+\.ts$/.test(target)
+const isNodeBuiltIn = (target: string) => target.startsWith('node:')
 const targetOf = (dependency: Import) => (typeof dependency === 'string' ? dependency : dependency.typeOnly)
+
+/** The packages a fixture imports: each gets an installed copy, as in the real service, where the rules see them under node_modules. */
+export const packagesImportedBy = (graph: Graph) => [
+    ...new Set(
+        Object.values(graph)
+            .flat()
+            .map(targetOf)
+            .filter((target) => !isProjectFile(target) && !isNodeBuiltIn(target)),
+    ),
+]
 
 /** Most cases only say who imports whom: a project file that is imported but not described becomes an empty file. */
 function withEmptyFilesForImportedOnes(graph: Graph): Graph {
@@ -63,6 +78,7 @@ export const ACCEPTED: Accepted[] = [
     accept('an adapter using a port, the domain and a package', { [MONGODB_ACCOUNTS]: [ACCOUNT_REPOSITORY, ACCOUNT, 'mongodb'] }),
     accept('an adapter using its own files', { [HTTP_SERVER]: [HTTP_ROUTES, 'express'] }),
     accept('the composition root wiring adapters and use cases', { [COMPOSITION_ROOT]: [HTTP_SERVER, MONGODB_ACCOUNTS, LOG_IN_USE_CASE] }),
+    accept('the composition root reading the configuration', { [COMPOSITION_ROOT]: [CONFIGURATION, HTTP_SERVER] }),
 ]
 
 export const FLAGGED: Flagged[] = [
@@ -71,8 +87,14 @@ export const FLAGGED: Flagged[] = [
     flag('the domain using a Node module', [RULE.DOMAIN_ALONE], { [ACCOUNT]: ['node:crypto'] }),
     flag('the domain using an adapter only as a type', [RULE.DOMAIN_ALONE], { [ACCOUNT]: [typeOnly(MONGODB_ACCOUNTS)] }),
     flag('a use case using an adapter', [RULE.APPLICATION_INWARD], { [LOG_IN_USE_CASE]: [MONGODB_ACCOUNTS] }),
-    flag('a use case using a package', [RULE.APPLICATION_INWARD], { [LOG_IN_USE_CASE]: ['express'] }),
+    flag('a use case using a package', [RULE.APPLICATION_INWARD], { [LOG_IN_USE_CASE]: ['zod'] }),
+    flag('a use case using a Node module', [RULE.APPLICATION_INWARD], { [LOG_IN_USE_CASE]: ['node:crypto'] }),
     flag('an inbound adapter using an outbound adapter', [RULE.ADAPTERS_APART], { [HTTP_ROUTES]: [MONGODB_ACCOUNTS] }),
     flag('an adapter importing the composition root', [RULE.ROOT_UNTOUCHED], { [HTTP_SERVER]: [COMPOSITION_ROOT] }),
+    flag('an outbound adapter using the web framework', [RULE.EXPRESS_INBOUND], { [MONGODB_ACCOUNTS]: ['express'] }),
+    flag('an outbound adapter using the web framework only as a type', [RULE.EXPRESS_INBOUND], { [MONGODB_ACCOUNTS]: [typeOnly('express')] }),
+    flag('the composition root using the request validator', [RULE.EXPRESS_INBOUND], { [COMPOSITION_ROOT]: ['express-openapi-validator'] }),
+    flag('an inbound adapter using the database driver', [RULE.MONGODB_OUTBOUND], { [HTTP_ROUTES]: ['mongodb'] }),
+    flag('an adapter reading the configuration', [RULE.CONFIGURATION_AT_ROOT], { [HTTP_SERVER]: [CONFIGURATION] }),
     flag('two domain files importing each other', [RULE.CIRCULAR], { [ACCOUNT]: [RESULT], [RESULT]: [ACCOUNT] }),
 ]
