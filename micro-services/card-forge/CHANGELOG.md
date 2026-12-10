@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/JBmanu/Bamboom/compare/card-forge-v0.3.1...card-forge-v0.4.0) (2026-12-10)
+
+
+### Features
+
+* **player-identity:** add the http foundation and contract 0.3.0 ([#206](https://github.com/JBmanu/Bamboom/issues/206)) ([745dcd2](https://github.com/JBmanu/Bamboom/commit/745dcd27163e6da419e15036eb8b3d670b60be8b))
+
 ## [0.3.1](https://github.com/JBmanu/Bamboom/compare/card-forge-v0.3.0...card-forge-v0.3.1) (2026-12-02)
 
 
