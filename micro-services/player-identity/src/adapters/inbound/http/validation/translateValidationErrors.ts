@@ -6,7 +6,7 @@ type FieldViolation = InvalidFields[string]
 const CHECK_ORDER = ['required', 'minLength', 'maxLength', 'format', 'pattern'] as const
 type RulesOfField = Partial<Record<(typeof CHECK_ORDER)[number], FieldViolation>>
 
-/** What each failed check means for each field. A test keeps the limits equal to the contract.. */
+/** What each failed check means for each field. A test keeps the limits equal to the contract. */
 const RULES_BY_FIELD = {
     email: {
         format: { rule: 'email-invalid' },
@@ -33,16 +33,15 @@ const isPlainObject = (body: unknown): body is Record<string, unknown> => typeof
 /** `/body/username` gives `username`; any other path, `undefined`. */
 const fieldOf = (path: string) => path.match(/^\/body\/([^/]+)$/)?.[1]
 
-/** Own keys only, never in: constructor is not a field. */
+/** Own keys only, never `in`: `constructor` is not a field. */
 const isFieldWithRules = (field: string | undefined): field is keyof typeof RULES_BY_FIELD => field !== undefined && Object.hasOwn(RULES_BY_FIELD, field)
 
-/** An empty or missing value is always `required`, whatever the validator reports; otherwise `minLength.openapi.validation` gives `minLength`. */
+/** An empty or missing value is always `required`; otherwise `minLength.openapi.validation` gives `minLength`. */
 function brokenCheckOf(errorCode: string | undefined, value: unknown) {
     if (typeof value !== 'string' || value === '') return 'required'
     return errorCode?.split('.')[0]
 }
 
-/** What `check` means for a field, or `undefined` when the field has no rule for it. */
 function violationOf(rulesOfField: Readonly<Record<string, FieldViolation | undefined>>, check: string | undefined) {
     return check !== undefined && Object.hasOwn(rulesOfField, check) ? rulesOfField[check] : undefined
 }
@@ -50,7 +49,7 @@ function violationOf(rulesOfField: Readonly<Record<string, FieldViolation | unde
 /** Widened to `string`: the validator can report checks the order does not list. */
 const rankOf = (check: string) => (CHECK_ORDER as readonly string[]).indexOf(check)
 
-/** The first rule each field broke, as the fields of invalid-input; undefined means malformed-request. */
+/** The first rule each field broke, as the `fields` of `invalid-input`; `undefined` means `malformed-request`. */
 export function translateValidationErrors(violations: readonly ContractViolation[], body: unknown): InvalidFields | undefined {
     if (!isPlainObject(body)) return undefined
     const firstBroken = new Map<string, { check: string; violation: FieldViolation }>()
