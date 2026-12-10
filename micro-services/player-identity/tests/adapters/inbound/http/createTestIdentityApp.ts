@@ -38,14 +38,14 @@ function createProbeRoutes() {
     return probeRoutes
 }
 
-/** The real app around the probe routes, with its log lines kept in memory. */
-export function createTestIdentityApp() {
+/** The real app, around the probe routes unless others are given, with its log lines kept in memory. */
+export function createTestIdentityApp(identityRoutes: Router = createProbeRoutes()) {
     const logLines: string[] = []
     const logger = pino({}, { write: (line: string) => logLines.push(line) })
     const app = createIdentityApp({
         logger,
         publicOrigin: PUBLIC_ORIGIN,
-        identityRoutes: createProbeRoutes(),
+        identityRoutes,
         checksResponsesAgainstContract: true,
     })
     return { app, logLines }
