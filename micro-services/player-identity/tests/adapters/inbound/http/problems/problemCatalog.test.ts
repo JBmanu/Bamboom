@@ -1,13 +1,10 @@
-import { readFileSync } from 'node:fs'
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
-import { parse } from 'yaml'
 import { type ProblemCode, problemCatalog } from '../../../../../src/adapters/inbound/http/problems/problemCatalog.ts'
-import { createTestIdentityApp } from '../createTestIdentityApp.ts'
+import { type ContractNode, contractDocument as contract, PROBLEM_CONTENT_TYPE } from '../../../../support/contractValues.ts'
+import { expectedProblem } from '../../../../support/expectedProblems.ts'
+import { createTestIdentityApp, PROBE_PATH } from '../createTestIdentityApp.ts'
 
-type ContractNode = Record<string, unknown>
-
-const contract = parse(readFileSync(new URL('../../../../../contract/openapi.yaml', import.meta.url), 'utf8')) as ContractNode
 const catalogCodes = Object.keys(problemCatalog) as ProblemCode[]
 
 /** Follows a `$ref` such as `#/components/responses/ServerFailure` inside the contract. */
@@ -62,12 +59,11 @@ describe('sendProblem', () => {
     const { app } = createTestIdentityApp()
 
     it.each(catalogCodes)('given %s, when it is sent, then the answer is a complete Problem with its status and no detail', async (code) => {
-        const { status, title } = problemCatalog[code]
-
-        const response = await request(app).get(`/api/identity/probe/problems/${code}`)
+        const { status } = problemCatalog[code]
+        const response = await request(app).get(`${PROBE_PATH}/problems/${code}`)
 
         expect(response.status).toBe(status)
-        expect(response.headers['content-type']).toBe('application/problem+json; charset=utf-8')
-        expect(response.body).toEqual({ type: `/problems/${code}`, title, status, code })
+        expect(response.headers['content-type']).toBe(PROBLEM_CONTENT_TYPE)
+        expect(response.body).toEqual(expectedProblem(code))
     })
 })

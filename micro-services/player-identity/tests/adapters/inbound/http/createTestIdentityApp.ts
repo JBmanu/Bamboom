@@ -3,9 +3,13 @@ import { pino } from 'pino'
 import { createIdentityApp } from '../../../../src/adapters/inbound/http/createIdentityApp.ts'
 import type { ProblemCode } from '../../../../src/adapters/inbound/http/problems/problemCatalog.ts'
 import { sendProblem } from '../../../../src/adapters/inbound/http/problems/sendProblem.ts'
+import { IDENTITY_API, SESSION_COOKIE_NAME } from '../../../support/contractValues.ts'
+import { DATABASE_PASSWORD, TEST_PUBLIC_ORIGIN } from '../../../support/testIdentities.ts'
 
-export const PUBLIC_ORIGIN = 'https://bamboom.test'
-export const SECRET_IN_AN_ERROR = 'mongodb://admin:database-password@cluster'
+/** Where the probe routes answer: they are not in the contract, so the validator leaves them alone. */
+export const PROBE_PATH = `${IDENTITY_API}/probe`
+export const SECRET_IN_AN_ERROR = `mongodb://admin:${DATABASE_PASSWORD}@cluster`
+export const SESSION_TOKEN_FROM_THE_SERVER = 'session-token-from-the-server'
 
 /** Routes that only exist in the tests, to reach every path of the app around them; the last two answer operations of the contract. */
 function createProbeRoutes() {
@@ -14,7 +18,7 @@ function createProbeRoutes() {
         response.json({ answeredBy: 'probe' })
     })
     probeRoutes.post('/probe', (request, response) => {
-        response.cookie('__Host-session', 'session-token-from-the-server', { secure: true, httpOnly: true })
+        response.cookie(SESSION_COOKIE_NAME, SESSION_TOKEN_FROM_THE_SERVER, { secure: true, httpOnly: true })
         response.json({ receivedBody: request.body })
     })
     probeRoutes.delete('/probe', (_request, response) => {
@@ -44,7 +48,7 @@ export function createTestIdentityApp(identityRoutes: Router = createProbeRoutes
     const logger = pino({}, { write: (line: string) => logLines.push(line) })
     const app = createIdentityApp({
         logger,
-        publicOrigin: PUBLIC_ORIGIN,
+        publicOrigin: TEST_PUBLIC_ORIGIN,
         identityRoutes,
         checksResponsesAgainstContract: true,
     })

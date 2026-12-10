@@ -1,0 +1,52 @@
+import { fail, type Result, succeed } from '../domain/shared/result.ts'
+
+const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const
+type LogLevel = (typeof LOG_LEVELS)[number]
+
+export type Configuration = Readonly<{
+    port: number
+    /** The only origin allowed to change data, such as `https://localhost:5173`. */
+    publicOrigin: string
+    database: Readonly<{ uri: string; name: string }>
+    logLevel: LogLevel
+}>
+
+/** One environment variable read: its value, or what is wrong with it. The message never repeats the value, which can hold a password. */
+type Reading<Value> = Result<Value, string>
+
+function readPort(rawPort = '3000'): Reading<number> {
+    const port = Number(rawPort)
+    return Number.isInteger(port) && port > 0 && port < 65_536 ? succeed(port) : fail('PORT must be a port number')
+}
+
+function readPublicOrigin(rawOrigin: string | undefined): Reading<string> {
+    const isOrigin = rawOrigin !== undefined && URL.canParse(rawOrigin) && new URL(rawOrigin).origin === rawOrigin
+    return isOrigin ? succeed(rawOrigin) : fail('PUBLIC_ORIGIN must be an origin, such as https://localhost:5173')
+}
+
+function readDatabaseUri(rawUri: string | undefined): Reading<string> {
+    const isMongodbUri = rawUri !== undefined && /^mongodb(\+srv)?:\/\/./.test(rawUri)
+    return isMongodbUri ? succeed(rawUri) : fail('MONGODB_URI must be a mongodb:// or mongodb+srv:// address')
+}
+
+function readLogLevel(rawLevel = 'info'): Reading<LogLevel> {
+    const level = LOG_LEVELS.find((knownLevel) => knownLevel === rawLevel)
+    return level !== undefined ? succeed(level) : fail(`LOG_LEVEL must be one of ${LOG_LEVELS.join(', ')}`)
+}
+
+/** Reads the settings once, at start-up: every wrong variable is reported together, so one restart fixes them all. */
+export function readConfiguration(environment: Readonly<Record<string, string | undefined>>): Result<Configuration, readonly string[]> {
+    const port = readPort(environment.PORT)
+    const publicOrigin = readPublicOrigin(environment.PUBLIC_ORIGIN)
+    const databaseUri = readDatabaseUri(environment.MONGODB_URI)
+    const logLevel = readLogLevel(environment.LOG_LEVEL)
+    if (!port.ok || !publicOrigin.ok || !databaseUri.ok || !logLevel.ok) {
+        return fail([port, publicOrigin, databaseUri, logLevel].flatMap((reading) => (reading.ok ? [] : [reading.failure])))
+    }
+    return succeed({
+        port: port.value,
+        publicOrigin: publicOrigin.value,
+        database: { uri: databaseUri.value, name: environment.MONGODB_DATABASE ?? 'player-identity' },
+        logLevel: logLevel.value,
+    })
+}

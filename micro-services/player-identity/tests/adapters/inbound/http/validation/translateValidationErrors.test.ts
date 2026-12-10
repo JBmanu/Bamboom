@@ -1,12 +1,11 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { parse } from 'yaml'
 import type { ContractViolation } from '../../../../../src/adapters/inbound/http/validation/invalidFields.ts'
 import { translateValidationErrors } from '../../../../../src/adapters/inbound/http/validation/translateValidationErrors.ts'
+import { contractDocument } from '../../../../support/contractValues.ts'
 
 type FieldSchema = { minLength?: number; maxLength?: number }
 
-const schemas = parse(readFileSync(new URL('../../../../../contract/openapi.yaml', import.meta.url), 'utf8')).components.schemas as Record<string, FieldSchema>
+const schemas = (contractDocument.components as { schemas: Record<string, FieldSchema> }).schemas
 
 /** One error of the validator, written as it reports them: `/body/<field>` and `<check>.openapi.validation`. */
 const violation = (field: string, check: string): ContractViolation => ({ path: `/body/${field}`, errorCode: `${check}.openapi.validation` })
