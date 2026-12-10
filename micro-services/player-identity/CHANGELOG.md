@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/JBmanu/Bamboom/compare/player-identity-v0.5.0...player-identity-v0.6.0) (2026-12-10)
+
+
+### Features
+
+* **player-identity:** add the http foundation and contract 0.3.0 ([#206](https://github.com/JBmanu/Bamboom/issues/206)) ([745dcd2](https://github.com/JBmanu/Bamboom/commit/745dcd27163e6da419e15036eb8b3d670b60be8b))
+
 ## [0.5.0](https://github.com/JBmanu/Bamboom/compare/player-identity-v0.4.0...player-identity-v0.5.0) (2026-12-05)
 
 
