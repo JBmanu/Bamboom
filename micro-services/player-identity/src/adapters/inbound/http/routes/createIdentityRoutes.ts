@@ -1,0 +1,26 @@
+import { Router } from 'express'
+import type { CancelGoogleProfile, CompleteGoogleProfile, FetchPendingGoogleProfile } from '../../../../application/ports/inbound/googleProfileUseCases.ts'
+import { sendProblem } from '../problems/sendProblem.ts'
+
+export type IdentityUseCases = Readonly<{
+    fetchPendingGoogleProfile: FetchPendingGoogleProfile
+    cancelGoogleProfile: CancelGoogleProfile
+    completeGoogleProfile: CompleteGoogleProfile
+}>
+
+/** The operations of the contract, each turning its request into a use case and its outcome into the answer. */
+export function createIdentityRoutes(useCases: IdentityUseCases): Router {
+    const identityRoutes = Router()
+    identityRoutes.get('/google/pending-profile', async (_request, response) => {
+        response.json({ profile: await useCases.fetchPendingGoogleProfile() })
+    })
+    identityRoutes.delete('/google/pending-profile', async (_request, response) => {
+        await useCases.cancelGoogleProfile()
+        response.status(204).end()
+    })
+    identityRoutes.post('/google/pending-profile/completion', async (request, response) => {
+        const outcome = await useCases.completeGoogleProfile({ username: request.body.username })
+        if (!outcome.ok) sendProblem(response, 'session-expired')
+    })
+    return identityRoutes
+}

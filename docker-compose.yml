@@ -61,6 +61,12 @@ services:
       - "3001:3000"
     networks:
       - bamboom-network
+    environment:
+      - PUBLIC_ORIGIN=https://localhost:8443
+      - MONGODB_URI=mongodb://mongo:27017
+    depends_on:
+      mongo:
+        condition: service_healthy
 
   lobby-match:
     build:
@@ -102,6 +108,24 @@ services:
     networks:
       - bamboom-network
 
+  # -- DATABASE (local only: the deploy uses MongoDB Atlas) --
+  mongo:
+    image: mongo:8.0
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - bamboom-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
 networks:
   bamboom-network:
     driver: bridge
+
+volumes:
+  mongo-data:

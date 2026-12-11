@@ -1,13 +1,13 @@
 {
   "name": "player-identity",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Player identity bounded context",
   "type": "module",
   "main": "dist/main.js",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
-    "dev": "node --watch src/main.ts",
+    "dev": "node --watch --env-file-if-exists=.env src/main.ts",
     "test": "vitest run --coverage",
     "test:watch": "vitest",
     "type-check": "tsc --noEmit",
@@ -19,16 +19,33 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
+    "@types/express": "^5.0.6",
     "@types/node": "^26.6.11",
+    "@types/supertest": "^7.2.1",
     "@vitest/coverage-v8": "^5.1.2",
     "dependency-cruiser": "^18.9.0",
+    "mongodb-memory-server": "^12.0.0",
     "openapi-typescript": "^7.13.0",
+    "supertest": "^7.3.2",
     "typescript": "^6.0.3",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
   },
   "overrides": {
     "openapi-typescript": {
       "typescript": "$typescript"
+    }
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "express-openapi-validator": "^5.6.2",
+    "mongodb": "^7.10.0",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0"
+  },
+  "config": {
+    "mongodbMemoryServer": {
+      "version": "8.0.34"
     }
   }
 }

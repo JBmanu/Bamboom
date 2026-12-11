@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { cruise, type IConfiguration } from 'dependency-cruiser'
 import { afterAll, describe, expect, it } from 'vitest'
-import { ACCEPTED, FLAGGED, type Graph, sourceOf } from './architectureCases.ts'
+import { ACCEPTED, FLAGGED, type Graph, packagesImportedBy, sourceOf } from './architectureCases.ts'
 
 const SERVICE_ROOT = resolve(import.meta.dirname, '../..')
 const { forbidden, options } = createRequire(import.meta.url)('../../.dependency-cruiser.cjs') as IConfiguration
@@ -20,9 +20,9 @@ type Analysis = Awaited<ReturnType<typeof analyzeSourceUnder>>
 
 const brokenRulesOf = (analysis: Analysis) => [...new Set(analysis.summary.violations.map((violation) => violation.rule.name))].sort()
 
-/** Without this, a typo in a fixture path would make every accepted case pass without checking anything. */
+/** Without this, a typo in a fixture path or a package left uninstalled would make a case pass without checking anything. */
 function assertFixtureImportsResolve(analysis: Analysis) {
-    const unresolved = analysis.modules.flatMap((module) => module.dependencies.filter((dependency) => dependency.couldNotResolve && dependency.module.startsWith('.')))
+    const unresolved = analysis.modules.flatMap((module) => module.dependencies.filter((dependency) => dependency.couldNotResolve))
     if (unresolved.length > 0) throw new Error(`Fixture imports do not resolve: ${unresolved.map((dependency) => dependency.module).join(', ')}`)
 }
 
@@ -50,6 +50,12 @@ describe('the rules', () => {
         for (const [file, imports] of Object.entries(graph)) {
             mkdirSync(dirname(join(root, file)), { recursive: true })
             writeFileSync(join(root, file), sourceOf(file, imports))
+        }
+        for (const packageName of packagesImportedBy(graph)) {
+            const packageFolder = join(root, 'node_modules', packageName)
+            mkdirSync(packageFolder, { recursive: true })
+            writeFileSync(join(packageFolder, 'package.json'), JSON.stringify({ name: packageName, main: 'index.js' }))
+            writeFileSync(join(packageFolder, 'index.js'), 'module.exports = {}')
         }
         const analysis = await analyzeSourceUnder(root)
         assertFixtureImportsResolve(analysis)
