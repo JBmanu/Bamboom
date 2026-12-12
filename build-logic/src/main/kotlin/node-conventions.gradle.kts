@@ -1,12 +1,9 @@
 import bamboom.NODE_SERVICE_SCRIPTS
 import bamboom.NodeExtension
+import bamboom.shellCommand
 
 val node = extensions.create<NodeExtension>("node")
 node.workspaceMember.convention(false)
-
-val isWindows = System.getProperty("os.name").startsWith("Windows")
-fun shellCommand(commandLine: String): List<String> =
-    if (isWindows) listOf("cmd", "/c", commandLine) else listOf("sh", "-c", commandLine)
 
 val npmInstall = tasks.register<Exec>("npmInstall") {
     group = "node"
