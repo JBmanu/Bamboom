@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/JBmanu/Bamboom/compare/player-identity-v0.6.0...player-identity-v0.7.0) (2026-12-15)
+
+
+### Features
+
+* **player-identity:** add accounts and sessions ([#215](https://github.com/JBmanu/Bamboom/issues/215)) ([d430370](https://github.com/JBmanu/Bamboom/commit/d430370391f17c21d234bd781414ee42a626288e))
+
 ## [0.6.0](https://github.com/JBmanu/Bamboom/compare/player-identity-v0.5.0...player-identity-v0.6.0) (2026-12-10)
 
 
