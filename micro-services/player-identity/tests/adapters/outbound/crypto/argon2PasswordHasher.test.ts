@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { argon2PasswordHasher } from '../../../../src/adapters/outbound/crypto/argon2PasswordHasher.ts'
+import { argon2PasswordHasher, createDecoyPasswordHash } from '../../../../src/adapters/outbound/crypto/argon2PasswordHasher.ts'
 import { createTypedPassword, type TypedPassword } from '../../../../src/domain/account/typedPassword.ts'
 import { validNewPassword } from '../../../support/accountValues.ts'
 
@@ -37,5 +37,13 @@ describe('the Argon2id password hasher', () => {
 
         expect(firstHash).not.toBe(secondHash)
         expect(await argon2PasswordHasher.verifyPassword(typedPasswordOf('correct horse battery'), secondHash)).toBe(true)
+    })
+
+    it('given the decoy hash, then it has the same settings as a real hash, so checking it takes as long', async () => {
+        expect(await createDecoyPasswordHash()).toMatch(new RegExp(`^${OWASP_MINIMUM_PREFIX.replaceAll('$', '\\$')}`))
+    })
+
+    it('given two starts of the service, then each has its own decoy hash, of a password nobody knows', async () => {
+        expect(await createDecoyPasswordHash()).not.toBe(await createDecoyPasswordHash())
     })
 })

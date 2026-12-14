@@ -9,6 +9,7 @@ export const IDENTITY_API = '/api/identity'
 
 export const IDENTITY_PATHS = {
     accounts: `${IDENTITY_API}/accounts`,
+    session: `${IDENTITY_API}/session`,
     pendingGoogleProfile: `${IDENTITY_API}/google/pending-profile`,
     pendingGoogleProfileCompletion: `${IDENTITY_API}/google/pending-profile/completion`,
 } as const

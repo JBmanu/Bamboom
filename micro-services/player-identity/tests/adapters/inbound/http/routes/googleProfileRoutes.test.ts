@@ -1,14 +1,12 @@
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
-import { createIdentityRoutes } from '../../../../../src/adapters/inbound/http/routes/createIdentityRoutes.ts'
-import { cancelGoogleProfile, completeGoogleProfile, fetchPendingGoogleProfile } from '../../../../../src/application/use-cases/googleProfileUseCases.ts'
 import { IDENTITY_PATHS } from '../../../../support/contractValues.ts'
 import { expectedProblem } from '../../../../support/expectedProblems.ts'
 import { VALID_REGISTRATION } from '../../../../support/testIdentities.ts'
-import { createTestIdentityApp } from '../createTestIdentityApp.ts'
+import { createIdentityRoutesOnTestBed, createTestIdentityApp } from '../createTestIdentityApp.ts'
 
 describe('the Google profile routes while no profile is ever pending', () => {
-    const { app } = createTestIdentityApp(createIdentityRoutes({ fetchPendingGoogleProfile, cancelGoogleProfile, completeGoogleProfile }))
+    const { app } = createTestIdentityApp(createIdentityRoutesOnTestBed())
 
     it('given nobody waiting, when the pending profile is fetched, then the answer is no profile', async () => {
         const response = await request(app).get(IDENTITY_PATHS.pendingGoogleProfile)

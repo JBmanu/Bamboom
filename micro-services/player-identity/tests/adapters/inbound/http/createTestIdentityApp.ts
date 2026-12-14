@@ -3,6 +3,9 @@ import { pino } from 'pino'
 import { createIdentityApp } from '../../../../src/adapters/inbound/http/createIdentityApp.ts'
 import type { ProblemCode } from '../../../../src/adapters/inbound/http/problems/problemCatalog.ts'
 import { sendProblem } from '../../../../src/adapters/inbound/http/problems/sendProblem.ts'
+import { createIdentityRoutes } from '../../../../src/adapters/inbound/http/routes/createIdentityRoutes.ts'
+import { cancelGoogleProfile, completeGoogleProfile, fetchPendingGoogleProfile } from '../../../../src/application/use-cases/googleProfileUseCases.ts'
+import { createAccountTestBed } from '../../../support/accountTestBed.ts'
 import { IDENTITY_API, SESSION_COOKIE_NAME } from '../../../support/contractValues.ts'
 import { DATABASE_PASSWORD, TEST_PUBLIC_ORIGIN } from '../../../support/testIdentities.ts'
 
@@ -53,4 +56,18 @@ export function createTestIdentityApp(identityRoutes: Router = createProbeRoutes
         checksResponsesAgainstContract: true,
     })
     return { app, logLines }
+}
+
+/** The real routes on the use cases of the test bed: in-memory repositories and fake ports, kept at hand to set up and to look into. */
+export function createIdentityRoutesOnTestBed(testBed = createAccountTestBed()) {
+    return createIdentityRoutes({
+        register: testBed.register,
+        logIn: testBed.logIn,
+        fetchCurrentPlayer: testBed.fetchCurrentPlayer,
+        logOut: testBed.logOut,
+        clock: testBed.clock,
+        fetchPendingGoogleProfile,
+        cancelGoogleProfile,
+        completeGoogleProfile,
+    })
 }

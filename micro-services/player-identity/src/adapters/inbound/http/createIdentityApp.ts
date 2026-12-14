@@ -1,3 +1,4 @@
+import cookieParser from 'cookie-parser'
 import express, { type Express, type Router } from 'express'
 import type { Logger } from 'pino'
 import { createRequestLogger } from './logging/createRequestLogger.ts'
@@ -33,6 +34,7 @@ export function createIdentityApp({ logger, publicOrigin, identityRoutes, checks
         '/api/identity',
         rejectCrossSiteRequests(publicOrigin),
         express.json({ limit: LARGEST_BODY }),
+        cookieParser(),
         trimTextFields,
         createContractValidator({ checksResponses: checksResponsesAgainstContract }),
         identityRoutes,

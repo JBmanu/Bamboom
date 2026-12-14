@@ -1,16 +1,19 @@
 import { Router } from 'express'
 import type { CancelGoogleProfile, CompleteGoogleProfile, FetchPendingGoogleProfile } from '../../../../application/ports/inbound/googleProfileUseCases.ts'
 import { sendProblem } from '../problems/sendProblem.ts'
+import { type AccountRouteDependencies, createAccountRoutes } from './accountRoutes.ts'
 
-export type IdentityUseCases = Readonly<{
-    fetchPendingGoogleProfile: FetchPendingGoogleProfile
-    cancelGoogleProfile: CancelGoogleProfile
-    completeGoogleProfile: CompleteGoogleProfile
-}>
+export type IdentityRouteDependencies = AccountRouteDependencies &
+    Readonly<{
+        fetchPendingGoogleProfile: FetchPendingGoogleProfile
+        cancelGoogleProfile: CancelGoogleProfile
+        completeGoogleProfile: CompleteGoogleProfile
+    }>
 
 /** The operations of the contract, each turning its request into a use case and its outcome into the answer. */
-export function createIdentityRoutes(useCases: IdentityUseCases): Router {
+export function createIdentityRoutes(useCases: IdentityRouteDependencies): Router {
     const identityRoutes = Router()
+    identityRoutes.use(createAccountRoutes(useCases))
     identityRoutes.get('/google/pending-profile', async (_request, response) => {
         response.json({ profile: await useCases.fetchPendingGoogleProfile() })
     })

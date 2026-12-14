@@ -72,7 +72,6 @@ describe('fetchCurrentPlayer', () => {
 describe('logOut', () => {
     it('given an open session, when its owner logs out, then the session is gone', async () => {
         const testBed = await signInAda()
-
         await testBed.logOut(adasToken)
 
         expect(await testBed.sessions.findSessionByTokenHash(testBed.sessionTokenHasher.hashSessionToken(adasToken))).toBeUndefined()
