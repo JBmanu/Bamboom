@@ -110,7 +110,7 @@ services:
 
   # -- DATABASE (local only: the deploy uses MongoDB Atlas) --
   mongo:
-    image: mongo:8.0
+    image: mongo:8.3
     ports:
       - "127.0.0.1:27017:27017"
     volumes:
