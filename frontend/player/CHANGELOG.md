@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/JBmanu/Bamboom/compare/player-frontend-v0.18.0...player-frontend-v0.19.0) (2026-12-15)
+
+
+### Features
+
+* **player-identity:** add accounts and sessions ([#215](https://github.com/JBmanu/Bamboom/issues/215)) ([d430370](https://github.com/JBmanu/Bamboom/commit/d430370391f17c21d234bd781414ee42a626288e))
+
 ## [0.18.0](https://github.com/JBmanu/Bamboom/compare/player-frontend-v0.17.0...player-frontend-v0.18.0) (2026-12-10)
 
 
