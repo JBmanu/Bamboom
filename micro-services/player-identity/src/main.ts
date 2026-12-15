@@ -1,6 +1,7 @@
 import { pino } from 'pino'
 import { createIdentityApp } from './adapters/inbound/http/createIdentityApp.ts'
 import { createIdentityRoutes } from './adapters/inbound/http/routes/createIdentityRoutes.ts'
+import { REQUESTS_PER_IP } from './adapters/inbound/http/security/limitRequestsPerIp.ts'
 import { argon2PasswordHasher, createDecoyPasswordHash } from './adapters/outbound/crypto/argon2PasswordHasher.ts'
 import { sha256SessionTokenHasher } from './adapters/outbound/crypto/sha256SessionTokenHasher.ts'
 import { connectToDatabase } from './adapters/outbound/mongodb/connectToDatabase.ts'
@@ -57,7 +58,7 @@ async function startService() {
         cancelGoogleProfile,
         completeGoogleProfile,
     })
-    const app = createIdentityApp({ logger, publicOrigin, identityRoutes, checksResponsesAgainstContract: false })
+    const app = createIdentityApp({ logger, publicOrigin, identityRoutes, requestsPerIp: REQUESTS_PER_IP, checksResponsesAgainstContract: false })
     const server = app.listen(port, () => logger.info({ port }, 'player-identity is listening'))
 
     const stopService = () => {

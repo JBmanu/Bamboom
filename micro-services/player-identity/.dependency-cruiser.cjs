@@ -39,7 +39,7 @@ module.exports = {
             comment: 'Changing the web framework must touch only the inbound adapters.',
             severity: 'error',
             from: { pathNot: '^src/adapters/inbound/' },
-            to: { path: '(^|/)node_modules/(@types/)?(express|express-openapi-validator|pino-http|cookie-parser)/' },
+            to: { path: '(^|/)node_modules/(@types/)?(express|express-openapi-validator|express-rate-limit|pino-http|cookie-parser)/' },
         },
         {
             name: 'mongodb-only-in-outbound-mongodb',

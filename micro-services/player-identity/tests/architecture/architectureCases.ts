@@ -95,6 +95,7 @@ export const FLAGGED: Flagged[] = [
     flag('an outbound adapter using the web framework only as a type', [RULE.EXPRESS_INBOUND], { [MONGODB_ACCOUNTS]: [typeOnly('express')] }),
     flag('the composition root using the request validator', [RULE.EXPRESS_INBOUND], { [COMPOSITION_ROOT]: ['express-openapi-validator'] }),
     flag('the composition root reading cookies', [RULE.EXPRESS_INBOUND], { [COMPOSITION_ROOT]: ['cookie-parser'] }),
+    flag('the composition root limiting requests', [RULE.EXPRESS_INBOUND], { [COMPOSITION_ROOT]: ['express-rate-limit'] }),
     flag('an inbound adapter using the database driver', [RULE.MONGODB_OUTBOUND], { [HTTP_ROUTES]: ['mongodb'] }),
     flag('an adapter reading the configuration', [RULE.CONFIGURATION_AT_ROOT], { [HTTP_SERVER]: [CONFIGURATION] }),
     flag('two domain files importing each other', [RULE.CIRCULAR], { [ACCOUNT]: [RESULT], [RESULT]: [ACCOUNT] }),

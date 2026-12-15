@@ -1,8 +1,10 @@
 import cookieParser from 'cookie-parser'
 import express, { type Express, type Router } from 'express'
 import type { Logger } from 'pino'
+import type { AttemptRule } from '../../../domain/attempt-limits/attemptWindow.ts'
 import { createRequestLogger } from './logging/createRequestLogger.ts'
 import { answerUnexpectedError, answerUnknownRoute, answerUnreadableBody } from './problems/answerFailedRequests.ts'
+import { limitRequestsPerIp } from './security/limitRequestsPerIp.ts'
 import { rejectCrossSiteRequests } from './security/rejectCrossSiteRequests.ts'
 import { setSecurityHeaders } from './security/setSecurityHeaders.ts'
 import { answerContractViolations } from './validation/answerContractViolations.ts'
@@ -18,12 +20,14 @@ export type IdentityAppDependencies = Readonly<{
     publicOrigin: string
     /** The operations of the contract, mounted under `/api/identity`. */
     identityRoutes: Router
+    /** How many requests one IP may send under `/api/identity`, whatever the route. */
+    requestsPerIp: AttemptRule
     /** Also checks every answer against the contract: on in the tests, off in production, where it would cost each request. */
     checksResponsesAgainstContract: boolean
 }>
 
 /** The public HTTP app of the service: security checks, logs and Problem Details around the routes of the contract. */
-export function createIdentityApp({ logger, publicOrigin, identityRoutes, checksResponsesAgainstContract }: IdentityAppDependencies): Express {
+export function createIdentityApp({ logger, publicOrigin, identityRoutes, requestsPerIp, checksResponsesAgainstContract }: IdentityAppDependencies): Express {
     const app = express()
     app.disable('x-powered-by')
     app.use(createRequestLogger(logger), setSecurityHeaders)
@@ -32,6 +36,7 @@ export function createIdentityApp({ logger, publicOrigin, identityRoutes, checks
     })
     app.use(
         '/api/identity',
+        limitRequestsPerIp(requestsPerIp),
         rejectCrossSiteRequests(publicOrigin),
         express.json({ limit: LARGEST_BODY }),
         cookieParser(),

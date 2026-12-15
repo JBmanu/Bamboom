@@ -5,6 +5,8 @@ import type { ProblemCode } from '../../../../src/adapters/inbound/http/problems
 import { sendProblem } from '../../../../src/adapters/inbound/http/problems/sendProblem.ts'
 import { createIdentityRoutes } from '../../../../src/adapters/inbound/http/routes/createIdentityRoutes.ts'
 import { cancelGoogleProfile, completeGoogleProfile, fetchPendingGoogleProfile } from '../../../../src/application/use-cases/googleProfileUseCases.ts'
+import type { AttemptRule } from '../../../../src/domain/attempt-limits/attemptWindow.ts'
+import { durationOfMinutes } from '../../../../src/domain/shared/time.ts'
 import { createAccountTestBed } from '../../../support/accountTestBed.ts'
 import { IDENTITY_API, SESSION_COOKIE_NAME } from '../../../support/contractValues.ts'
 import { DATABASE_PASSWORD, TEST_PUBLIC_ORIGIN } from '../../../support/testIdentities.ts'
@@ -45,14 +47,18 @@ function createProbeRoutes() {
     return probeRoutes
 }
 
+/** High enough that no test reaches it by chance: the tests of the limit give their own. */
+const REQUESTS_PER_IP_IN_TESTS: AttemptRule = { limit: 1000, windowLength: durationOfMinutes(15) }
+
 /** The real app, around the probe routes unless others are given, with its log lines kept in memory. */
-export function createTestIdentityApp(identityRoutes: Router = createProbeRoutes()) {
+export function createTestIdentityApp(identityRoutes: Router = createProbeRoutes(), requestsPerIp = REQUESTS_PER_IP_IN_TESTS) {
     const logLines: string[] = []
     const logger = pino({}, { write: (line: string) => logLines.push(line) })
     const app = createIdentityApp({
         logger,
         publicOrigin: TEST_PUBLIC_ORIGIN,
         identityRoutes,
+        requestsPerIp,
         checksResponsesAgainstContract: true,
     })
     return { app, logLines }
