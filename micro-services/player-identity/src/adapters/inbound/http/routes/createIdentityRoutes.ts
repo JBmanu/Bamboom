@@ -15,7 +15,7 @@ export function createIdentityRoutes(useCases: IdentityRouteDependencies): Route
     const identityRoutes = Router()
     identityRoutes.use(createAccountRoutes(useCases))
     identityRoutes.get('/google/pending-profile', async (_request, response) => {
-        response.json({ profile: await useCases.fetchPendingGoogleProfile() })
+        response.json({ profile: (await useCases.fetchPendingGoogleProfile()) ?? null })
     })
     identityRoutes.delete('/google/pending-profile', async (_request, response) => {
         await useCases.cancelGoogleProfile()
