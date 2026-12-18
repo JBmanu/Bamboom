@@ -1,4 +1,4 @@
-import { fail, type Result, succeed } from '../domain/shared/result.ts'
+import { fail, type Result, succeed } from '../domain/shared/errors/result.ts'
 
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const
 type LogLevel = (typeof LOG_LEVELS)[number]

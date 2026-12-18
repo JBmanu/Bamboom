@@ -7,8 +7,8 @@ import type { TypedPassword } from '../../../domain/account/typedPassword.ts'
 import type { Username } from '../../../domain/account/username.ts'
 import type { TooManyAttempts } from '../../../domain/attempt-limits/attemptWindow.ts'
 import type { SessionToken } from '../../../domain/session/sessionToken.ts'
-import type { Failure } from '../../../domain/shared/failures.ts'
-import type { Result } from '../../../domain/shared/result.ts'
+import type { Failure } from '../../../domain/shared/errors/failures.ts'
+import type { Result } from '../../../domain/shared/errors/result.ts'
 
 /** A person just signed in: what they see, and the secret of their new session for the cookie. */
 export type SignedIn = Readonly<{ player: Player; sessionToken: SessionToken }>

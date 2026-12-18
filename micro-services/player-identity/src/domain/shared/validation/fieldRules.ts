@@ -1,4 +1,4 @@
-import { kebabCaseNamed } from './caseConversion.ts'
+import { kebabCaseNamed } from '../caseConversion.ts'
 
 /** The rules a field can break, named as the `ValidationRule` values of the contract. A test keeps them equal. */
 export const fieldRules = kebabCaseNamed(

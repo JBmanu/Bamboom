@@ -7,8 +7,8 @@ import type { AttemptWindowRepository } from '../../src/domain/attempt-limits/at
 import type { Session } from '../../src/domain/session/session.ts'
 import type { SessionRepository } from '../../src/domain/session/sessionRepository.ts'
 import type { SessionTokenHash } from '../../src/domain/session/sessionToken.ts'
-import { failures } from '../../src/domain/shared/failures.ts'
-import { fail, type Result, succeed } from '../../src/domain/shared/result.ts'
+import { failures } from '../../src/domain/shared/errors/failures.ts'
+import { fail, type Result, succeed } from '../../src/domain/shared/errors/result.ts'
 import type { Instant } from '../../src/domain/shared/time.ts'
 
 /** Accounts in a `Map`, for the tests of the use cases: the shared repository suite keeps it as strict as MongoDB. */

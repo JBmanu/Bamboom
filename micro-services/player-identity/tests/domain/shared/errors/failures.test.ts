@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type FailureName, failures, type InternalFailureName, internalFailures } from '../../../src/domain/shared/failures.ts'
+import { type FailureName, failures, type InternalFailureName, internalFailures } from '../../../../src/domain/shared/errors/failures.ts'
 
 const failureNames = Object.keys(failures) as FailureName[]
 const internalFailureNames = Object.keys(internalFailures) as InternalFailureName[]

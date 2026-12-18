@@ -1,5 +1,5 @@
-import { type Failure, failures } from '../shared/failures.ts'
-import { fail, type Result, succeed } from '../shared/result.ts'
+import { type Failure, failures } from '../shared/errors/failures.ts'
+import { fail, type Result, succeed } from '../shared/errors/result.ts'
 import { addDuration, type Duration, durationOfMinutes, type Instant, MILLISECONDS_IN_A_SECOND } from '../shared/time.ts'
 
 /** How many attempts a key may make in how long. */

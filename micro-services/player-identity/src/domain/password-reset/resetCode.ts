@@ -1,7 +1,7 @@
 import type { Branded } from '../shared/branded.ts'
-import { type InternalFailure, internalFailures } from '../shared/failures.ts'
-import { fail, type Result, succeed } from '../shared/result.ts'
-import { RESET_CODE_SHAPE } from '../shared/textShapes.ts'
+import { type InternalFailure, internalFailures } from '../shared/errors/failures.ts'
+import { fail, type Result, succeed } from '../shared/errors/result.ts'
+import { RESET_CODE_SHAPE } from '../shared/validation/textShapes.ts'
 
 /** The six digits sent by mail. Never stored: only its signature is. */
 export type ResetCode = Branded<string, 'ResetCode'>

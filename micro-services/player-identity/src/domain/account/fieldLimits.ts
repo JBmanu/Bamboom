@@ -1,4 +1,4 @@
-import { EMAIL_SHAPE, USERNAME_SHAPE } from '../shared/textShapes.ts'
+import { EMAIL_SHAPE, USERNAME_SHAPE } from '../shared/validation/textShapes.ts'
 
 /** The rules of the fields of an account, written once for the value objects. A test keeps them equal to the contract. */
 export const fieldLimits = {

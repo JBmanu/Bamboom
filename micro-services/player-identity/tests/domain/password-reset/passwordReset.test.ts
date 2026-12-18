@@ -11,7 +11,7 @@ import {
 } from '../../../src/domain/password-reset/passwordReset.ts'
 import { resetCodeHashFrom } from '../../../src/domain/password-reset/resetCode.ts'
 import { resetTokenHashFrom } from '../../../src/domain/password-reset/resetToken.ts'
-import { fail, succeed } from '../../../src/domain/shared/result.ts'
+import { fail, succeed } from '../../../src/domain/shared/errors/result.ts'
 import { instantAt } from '../../../src/domain/shared/time.ts'
 import { validEmail } from '../../support/accountValues.ts'
 import { HOUR, MINUTE, SECOND } from '../../support/timeUnits.ts'

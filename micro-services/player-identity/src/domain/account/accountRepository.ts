@@ -1,5 +1,5 @@
-import type { Failure } from '../shared/failures.ts'
-import type { Result } from '../shared/result.ts'
+import type { Failure } from '../shared/errors/failures.ts'
+import type { Result } from '../shared/errors/result.ts'
 import type { Account, AccountId } from './account.ts'
 import type { EmailAddress } from './emailAddress.ts'
 

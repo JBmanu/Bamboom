@@ -2,7 +2,7 @@ import fc from 'fast-check'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { type ResetToken, type ResetTokenHash, readResetToken } from '../../../src/domain/password-reset/resetToken.ts'
 import type { SessionToken } from '../../../src/domain/session/sessionToken.ts'
-import { fail, succeed } from '../../../src/domain/shared/result.ts'
+import { fail, succeed } from '../../../src/domain/shared/errors/result.ts'
 
 /** 32 random bytes in base64url, without padding: what the service puts in the reset cookie. */
 const WELL_FORMED_TOKEN = 'UmVzZXQtdG9rZW4tZm9yLXRoZS1wYXNzd29yZC1yZXM'

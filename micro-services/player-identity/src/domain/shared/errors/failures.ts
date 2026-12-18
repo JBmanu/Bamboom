@@ -1,4 +1,4 @@
-import { codesNamed } from './caseConversion.ts'
+import { codesNamed } from '../caseConversion.ts'
 
 /** The expected failures of the domain. Each code is the one of the HTTP contract, written once, as the name that holds it. */
 export const failures = codesNamed(

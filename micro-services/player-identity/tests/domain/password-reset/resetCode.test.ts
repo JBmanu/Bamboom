@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { type ResetCode, type ResetCodeHash, readResetCode } from '../../../src/domain/password-reset/resetCode.ts'
-import { fail, succeed } from '../../../src/domain/shared/result.ts'
+import { fail, succeed } from '../../../src/domain/shared/errors/result.ts'
 
 const SIX_DIGITS = /^[0-9]{6}$/
 

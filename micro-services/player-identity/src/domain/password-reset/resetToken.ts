@@ -1,7 +1,7 @@
 import type { Branded } from '../shared/branded.ts'
-import { type InternalFailure, internalFailures } from '../shared/failures.ts'
-import { fail, type Result, succeed } from '../shared/result.ts'
-import { RANDOM_TOKEN_SHAPE } from '../shared/textShapes.ts'
+import { type InternalFailure, internalFailures } from '../shared/errors/failures.ts'
+import { fail, type Result, succeed } from '../shared/errors/result.ts'
+import { RANDOM_TOKEN_SHAPE } from '../shared/validation/textShapes.ts'
 
 /** The secret in the reset cookie: 32 random bytes in base64url. Only its hash is stored. */
 export type ResetToken = Branded<string, 'ResetToken'>

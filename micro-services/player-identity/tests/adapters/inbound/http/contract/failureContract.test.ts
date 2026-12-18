@@ -1,6 +1,6 @@
 import { describe, expectTypeOf, it } from 'vitest'
 import type { components } from '../../../../../src/adapters/inbound/http/contract/identityApiContract.ts'
-import type { Failure, InternalFailure } from '../../../../../src/domain/shared/failures.ts'
+import type { Failure, InternalFailure } from '../../../../../src/domain/shared/errors/failures.ts'
 
 type ContractErrorCode = components['schemas']['ErrorCode']
 type DomainCode = Failure['code']

@@ -3,9 +3,9 @@ import { type Account, type AccountId, accountIdFrom, passwordHashFrom } from '.
 import type { AccountAlreadyExists, AccountRepository } from '../../../domain/account/accountRepository.ts'
 import { createEmailAddress, type EmailAddress } from '../../../domain/account/emailAddress.ts'
 import { createUsername, usernameKeyOf } from '../../../domain/account/username.ts'
-import { awaitAsResult } from '../../../domain/shared/exceptionBoundary.ts'
-import { failures } from '../../../domain/shared/failures.ts'
-import { fail, type Result, succeed } from '../../../domain/shared/result.ts'
+import { awaitAsResult } from '../../../domain/shared/errors/exceptionBoundary.ts'
+import { failures } from '../../../domain/shared/errors/failures.ts'
+import { fail, type Result, succeed } from '../../../domain/shared/errors/result.ts'
 import { instantAt } from '../../../domain/shared/time.ts'
 import { ACCOUNTS, type AccountDocument } from './identityCollections.ts'
 

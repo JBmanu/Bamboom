@@ -1,7 +1,7 @@
 import { createEmailAddress, type EmailAddress } from '../../src/domain/account/emailAddress.ts'
 import { createNewPassword, type NewPassword } from '../../src/domain/account/newPassword.ts'
 import { createUsername, type Username } from '../../src/domain/account/username.ts'
-import type { Result } from '../../src/domain/shared/result.ts'
+import type { Result } from '../../src/domain/shared/errors/result.ts'
 
 /** The value of a constructor the test knows to succeed: a wrong example stops the test at once, with its text. */
 function successfulValueOf<Value>(outcome: Result<Value, unknown>, rawValue: string): Value {

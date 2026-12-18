@@ -1,7 +1,7 @@
 import { registerAccount } from '../../domain/account/account.ts'
 import type { AccountRepository } from '../../domain/account/accountRepository.ts'
 import { checkPasswordAcceptable } from '../../domain/account/passwordPolicy.ts'
-import { fail, succeed } from '../../domain/shared/result.ts'
+import { fail, succeed } from '../../domain/shared/errors/result.ts'
 import type { Register } from '../ports/inbound/accountUseCases.ts'
 import type { Clock, IdentifierGenerator, PasswordHasher } from '../ports/outbound/technicalPorts.ts'
 import { type SessionStartDependencies, startSession } from './startSession.ts'

@@ -1,5 +1,5 @@
-import type { InternalFailure } from '../../../domain/shared/failures.ts'
-import type { Result } from '../../../domain/shared/result.ts'
+import type { InternalFailure } from '../../../domain/shared/errors/failures.ts'
+import type { Result } from '../../../domain/shared/errors/result.ts'
 
 /** What Google handed over for a person who still has to choose a username (filled in with the Google sign-in). */
 export type PendingGoogleProfile = Readonly<{ email: string }>

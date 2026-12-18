@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { fieldRules } from '../../../src/domain/shared/fieldRules.ts'
-import { type ContractNode, contractDocument } from '../../support/contractValues.ts'
+import { fieldRules } from '../../../../src/domain/shared/validation/fieldRules.ts'
+import { type ContractNode, contractDocument } from '../../../support/contractValues.ts'
 
 const contractSchemas = (contractDocument.components as ContractNode).schemas as Record<string, ContractNode>
 const contractRules = (contractSchemas.ValidationRule.oneOf as ContractNode[]).map((rule) => rule.const)

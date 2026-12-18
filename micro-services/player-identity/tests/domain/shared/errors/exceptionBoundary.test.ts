@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import { awaitAsResult, runAsResult } from '../../../src/domain/shared/exceptionBoundary.ts'
-import { fail, type Result, succeed } from '../../../src/domain/shared/result.ts'
+import { awaitAsResult, runAsResult } from '../../../../src/domain/shared/errors/exceptionBoundary.ts'
+import { fail, type Result, succeed } from '../../../../src/domain/shared/errors/result.ts'
 
 const describeAsText = (cause: unknown) => (cause instanceof Error ? cause.message : 'unknown cause')
 

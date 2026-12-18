@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { readSessionToken, type SessionToken, type SessionTokenHash } from '../../../src/domain/session/sessionToken.ts'
-import { fail, succeed } from '../../../src/domain/shared/result.ts'
+import { fail, succeed } from '../../../src/domain/shared/errors/result.ts'
 
 /** 32 random bytes in base64url, without padding: what the service puts in the cookie. */
 const WELL_FORMED_TOKEN = 'Q2xhdWRlLXdhcy1oZXJlLWJ1dC1vbmx5LWluLXRlc3Q'

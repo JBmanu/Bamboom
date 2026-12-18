@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readConfiguration } from '../../src/configuration/readConfiguration.ts'
-import { fail, succeed } from '../../src/domain/shared/result.ts'
+import { fail, succeed } from '../../src/domain/shared/errors/result.ts'
 import { DATABASE_PASSWORD } from '../support/testIdentities.ts'
 
 const DATABASE_URI_WITH_PASSWORD = `mongodb+srv://identity:${DATABASE_PASSWORD}@cluster.example.net`
