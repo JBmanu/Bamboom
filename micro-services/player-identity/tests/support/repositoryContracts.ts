@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { accountIdFrom, passwordHashFrom, registerAccount } from '../../src/domain/account/account.ts'
 import type { AccountRepository } from '../../src/domain/account/accountRepository.ts'
 import type { AttemptWindowRepository } from '../../src/domain/attempt-limits/attemptWindowRepository.ts'
+import { type ConfirmedPasswordReset, startPasswordReset } from '../../src/domain/password-reset/passwordReset.ts'
+import type { PasswordResetRepository } from '../../src/domain/password-reset/passwordResetRepository.ts'
+import { resetCodeHashFrom } from '../../src/domain/password-reset/resetCode.ts'
+import { resetTokenHashFrom } from '../../src/domain/password-reset/resetToken.ts'
 import { openSession } from '../../src/domain/session/session.ts'
 import type { SessionRepository } from '../../src/domain/session/sessionRepository.ts'
 import { sessionTokenHashFrom } from '../../src/domain/session/sessionToken.ts'
@@ -73,12 +77,44 @@ export function describeAccountRepositoryContract(adapterName: string, createRep
             expect(await repository.findAccountById(grace.id)).toEqual(grace)
             expect(await repository.findAccountByEmail(ada.email)).toEqual(ada)
         })
+
+        it('given a saved account, when it is saved again with a new password hash, then it is found with the new hash, by email and by id', async () => {
+            const repository = await createRepository()
+            const ada = accountOf('ada')
+            await repository.saveNewAccount(ada)
+            const adaWithNewPassword = { ...ada, passwordHash: passwordHashFrom('hash-of-the-new-password') }
+
+            await repository.saveChangedAccount(adaWithNewPassword)
+
+            expect(await repository.findAccountById(ada.id)).toEqual(adaWithNewPassword)
+            expect(await repository.findAccountByEmail(ada.email)).toEqual(adaWithNewPassword)
+        })
+
+        it('given two accounts, when one is changed, then the other stays as it was', async () => {
+            const repository = await createRepository()
+            const ada = accountOf('ada')
+            const grace = accountOf('grace')
+            await repository.saveNewAccount(ada)
+            await repository.saveNewAccount(grace)
+
+            await repository.saveChangedAccount({ ...ada, passwordHash: passwordHashFrom('hash-of-the-new-password') })
+
+            expect(await repository.findAccountById(grace.id)).toEqual(grace)
+        })
+
+        it('given no account with an id, when an account with that id is saved as changed, then it fails: nothing is created by mistake', async () => {
+            const repository = await createRepository()
+
+            await expect(repository.saveChangedAccount(accountOf('ada'))).rejects.toThrow()
+            expect(await repository.findAccountById(accountIdFrom('account-of-ada'))).toBeUndefined()
+        })
     })
 }
 
 /** What every session repository must do. */
 export function describeSessionRepositoryContract(adapterName: string, createRepository: () => Promise<SessionRepository>) {
-    const sessionOf = (name: string) => openSession({ tokenHash: sessionTokenHashFrom(`hash-of-${name}`), accountId: accountIdFrom('account-of-ada'), now: instantAt(1_000) })
+    const sessionOf = (name: string, owner = 'ada') =>
+        openSession({ tokenHash: sessionTokenHashFrom(`hash-of-${name}`), accountId: accountIdFrom(`account-of-${owner}`), now: instantAt(1_000) })
 
     describe(`SessionRepository contract: ${adapterName}`, () => {
         it('given a saved session, when it is looked for by the hash of its token, then it is found as it was saved', async () => {
@@ -112,6 +148,26 @@ export function describeSessionRepositoryContract(adapterName: string, createRep
             const repository = await createRepository()
 
             await expect(repository.deleteSession(sessionTokenHashFrom('hash-of-nothing'))).resolves.toBeUndefined()
+        })
+
+        it('given sessions of two accounts, when the sessions of one account are deleted, then all of them are gone and the others stay', async () => {
+            const repository = await createRepository()
+            const graceSession = sessionOf('grace-phone', 'grace')
+            await repository.saveSession(sessionOf('laptop'))
+            await repository.saveSession(sessionOf('phone'))
+            await repository.saveSession(graceSession)
+
+            await repository.deleteSessionsOfAccount(accountIdFrom('account-of-ada'))
+
+            expect(await repository.findSessionByTokenHash(sessionTokenHashFrom('hash-of-laptop'))).toBeUndefined()
+            expect(await repository.findSessionByTokenHash(sessionTokenHashFrom('hash-of-phone'))).toBeUndefined()
+            expect(await repository.findSessionByTokenHash(graceSession.tokenHash)).toEqual(graceSession)
+        })
+
+        it('given an account without sessions, when its sessions are deleted, then nothing fails', async () => {
+            const repository = await createRepository()
+
+            await expect(repository.deleteSessionsOfAccount(accountIdFrom('account-of-nobody'))).resolves.toBeUndefined()
         })
     })
 }
@@ -175,6 +231,91 @@ export function describeAttemptWindowRepositoryContract(adapterName: string, cre
             await repository.clearAttemptWindow('log-in:ada@example.com')
 
             expect(await repository.findAttemptWindow('log-in:ada@example.com')).toBeUndefined()
+        })
+    })
+}
+
+/** A reset of `name`, requested at `requestedAt`; `accountId` undefined for an email nobody uses. */
+function passwordResetOf(name: string, { requestedAt = 1_000, hasAccount = true } = {}) {
+    return startPasswordReset({
+        email: validEmail(`${name}@example.com`),
+        accountId: hasAccount ? accountIdFrom(`account-of-${name}`) : undefined,
+        tokenHash: resetTokenHashFrom(`token-hash-of-${name}-${requestedAt}`),
+        codeHash: resetCodeHashFrom(`code-hash-of-${name}-${requestedAt}`),
+        now: instantAt(requestedAt),
+    })
+}
+
+/** What every password reset repository must do: one reset for each email, found by email and by token hash. */
+export function describePasswordResetRepositoryContract(adapterName: string, createRepository: () => Promise<PasswordResetRepository>) {
+    describe(`PasswordResetRepository contract: ${adapterName}`, () => {
+        it('given a saved reset, when it is looked for by its email and by the hash of its token, then it is found as it was saved', async () => {
+            const repository = await createRepository()
+            const adaReset = passwordResetOf('ada')
+
+            await repository.savePasswordReset(adaReset)
+
+            expect(await repository.findPasswordResetByEmail(adaReset.email)).toEqual(adaReset)
+            expect(await repository.findPasswordResetByTokenHash(adaReset.tokenHash)).toEqual(adaReset)
+        })
+
+        it('given a reset of an email nobody uses, when it is saved and found again, then it still has no account', async () => {
+            const repository = await createRepository()
+            const unknownReset = passwordResetOf('nobody', { hasAccount: false })
+
+            await repository.savePasswordReset(unknownReset)
+
+            expect(await repository.findPasswordResetByTokenHash(unknownReset.tokenHash)).toEqual(unknownReset)
+        })
+
+        it('given a confirmed reset, when it is saved and found again, then it keeps its phase, its account and its proof', async () => {
+            const repository = await createRepository()
+            const requestedReset = passwordResetOf('ada')
+            const confirmedReset: ConfirmedPasswordReset = {
+                phase: 'confirmed',
+                email: requestedReset.email,
+                accountId: accountIdFrom('account-of-ada'),
+                tokenHash: requestedReset.tokenHash,
+                requestedAt: requestedReset.requestedAt,
+                proofExpiresAt: instantAt(2_000),
+                keptUntil: instantAt(3_000),
+            }
+
+            await repository.savePasswordReset(confirmedReset)
+
+            expect(await repository.findPasswordResetByEmail(confirmedReset.email)).toEqual(confirmedReset)
+        })
+
+        it('given a reset of an email, when a new one is saved for the same email, then only the new one is found', async () => {
+            const repository = await createRepository()
+            const firstReset = passwordResetOf('ada', { requestedAt: 1_000 })
+            const secondReset = passwordResetOf('ada', { requestedAt: 70_000 })
+            await repository.savePasswordReset(firstReset)
+
+            await repository.savePasswordReset(secondReset)
+
+            expect(await repository.findPasswordResetByEmail(secondReset.email)).toEqual(secondReset)
+            expect(await repository.findPasswordResetByTokenHash(firstReset.tokenHash)).toBeUndefined()
+        })
+
+        it('given no reset for an email or a token hash, when it is looked for, then nothing is found', async () => {
+            const repository = await createRepository()
+
+            expect(await repository.findPasswordResetByEmail(validEmail('nobody@example.com'))).toBeUndefined()
+            expect(await repository.findPasswordResetByTokenHash(resetTokenHashFrom('token-hash-of-nothing'))).toBeUndefined()
+        })
+
+        it('given resets of two emails, when one is deleted, then only that one is gone', async () => {
+            const repository = await createRepository()
+            const adaReset = passwordResetOf('ada')
+            const graceReset = passwordResetOf('grace')
+            await repository.savePasswordReset(adaReset)
+            await repository.savePasswordReset(graceReset)
+
+            await repository.deletePasswordReset(adaReset.email)
+
+            expect(await repository.findPasswordResetByEmail(adaReset.email)).toBeUndefined()
+            expect(await repository.findPasswordResetByEmail(graceReset.email)).toEqual(graceReset)
         })
     })
 }

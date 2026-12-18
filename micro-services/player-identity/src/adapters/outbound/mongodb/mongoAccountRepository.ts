@@ -71,4 +71,9 @@ export class MongoAccountRepository implements AccountRepository {
         const document = await this.#accounts.findOne({ _id: id })
         return document === null ? undefined : toAccount(document)
     }
+
+    async saveChangedAccount(account: Account): Promise<void> {
+        const replacement = await this.#accounts.replaceOne({ _id: account.id }, toDocument(account))
+        if (replacement.matchedCount === 0) throw new Error(`the account ${account.id} to change does not exist`)
+    }
 }

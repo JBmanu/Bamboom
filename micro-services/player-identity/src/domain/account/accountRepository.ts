@@ -15,4 +15,6 @@ export type AccountRepository = Readonly<{
     saveNewAccount: (account: Account) => Promise<Result<void, AccountAlreadyExists>>
     findAccountByEmail: (email: EmailAddress) => Promise<Account | undefined>
     findAccountById: (id: AccountId) => Promise<Account | undefined>
+    /** Saves an account that already exists, such as one with a new password. */
+    saveChangedAccount: (account: Account) => Promise<void>
 }>

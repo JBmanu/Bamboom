@@ -7,7 +7,9 @@ const DATABASE_URI_WITH_PASSWORD = `mongodb+srv://identity:${DATABASE_PASSWORD}@
 const WRONG_PORT = 'PORT must be a port number'
 const WRONG_ORIGIN = 'PUBLIC_ORIGIN must be an origin, such as https://localhost:5173'
 const WRONG_DATABASE_URI = 'MONGODB_URI must be a mongodb:// or mongodb+srv:// address'
-const REQUIRED_VARIABLES = { PUBLIC_ORIGIN: 'https://localhost:5173', MONGODB_URI: DATABASE_URI_WITH_PASSWORD }
+const RESET_CODE_SECRET = 'a-secret-of-the-tests-at-least-32-characters'
+const WRONG_RESET_CODE_SECRET = 'RESET_CODE_SECRET must be at least 32 characters long'
+const REQUIRED_VARIABLES = { PUBLIC_ORIGIN: 'https://localhost:5173', MONGODB_URI: DATABASE_URI_WITH_PASSWORD, RESET_CODE_SECRET }
 
 describe('readConfiguration', () => {
     it('given only the required variables, when they are read, then the others take their defaults', () => {
@@ -17,6 +19,7 @@ describe('readConfiguration', () => {
                 publicOrigin: 'https://localhost:5173',
                 database: { uri: DATABASE_URI_WITH_PASSWORD, name: 'player-identity' },
                 logLevel: 'info',
+                resetCodeSecret: RESET_CODE_SECRET,
             }),
         )
     })
@@ -30,6 +33,7 @@ describe('readConfiguration', () => {
                 publicOrigin: 'https://localhost:5173',
                 database: { uri: DATABASE_URI_WITH_PASSWORD, name: 'another-database' },
                 logLevel: 'silent',
+                resetCodeSecret: RESET_CODE_SECRET,
             }),
         )
     })
@@ -45,6 +49,8 @@ describe('readConfiguration', () => {
         ['MONGODB_URI', undefined, WRONG_DATABASE_URI],
         ['MONGODB_URI', 'postgres://localhost', WRONG_DATABASE_URI],
         ['MONGODB_URI', 'mongodb://', WRONG_DATABASE_URI],
+        ['RESET_CODE_SECRET', undefined, WRONG_RESET_CODE_SECRET],
+        ['RESET_CODE_SECRET', 'one-character-short-of-32-chars', WRONG_RESET_CODE_SECRET],
         ['LOG_LEVEL', 'verbose', 'LOG_LEVEL must be one of fatal, error, warn, info, debug, trace, silent'],
     ])('given %s set to %s, when it is read, then the service is told what is wrong', (variable, value, message) => {
         expect(readConfiguration({ ...REQUIRED_VARIABLES, [variable]: value })).toEqual(fail([message]))
@@ -53,12 +59,26 @@ describe('readConfiguration', () => {
     it('given several wrong variables, when they are read, then all of them are reported at once', () => {
         const result = readConfiguration({ PORT: 'x', LOG_LEVEL: 'verbose' })
 
-        expect(result.ok ? [] : result.failure).toHaveLength(4)
+        expect(result.ok ? [] : result.failure).toHaveLength(5)
     })
 
     it('given a wrong database address with a password, when it is reported, then the password is not repeated', () => {
         const result = readConfiguration({ ...REQUIRED_VARIABLES, MONGODB_URI: `mysql://root:${DATABASE_PASSWORD}@db` })
 
         expect(JSON.stringify(result)).not.toContain(DATABASE_PASSWORD)
+    })
+
+    it('given a reset code secret too short, when it is reported, then the secret itself is not repeated', () => {
+        const result = readConfiguration({ ...REQUIRED_VARIABLES, RESET_CODE_SECRET: 'too-short-secret' })
+
+        expect(JSON.stringify(result)).not.toContain('too-short-secret')
+    })
+
+    it('given a reset code secret of exactly 32 characters, when it is read, then it is accepted', () => {
+        const secretOf32Characters = 'x'.repeat(32)
+
+        expect(readConfiguration({ ...REQUIRED_VARIABLES, RESET_CODE_SECRET: secretOf32Characters })).toEqual(
+            expect.objectContaining({ ok: true, value: expect.objectContaining({ resetCodeSecret: secretOf32Characters }) }),
+        )
     })
 })

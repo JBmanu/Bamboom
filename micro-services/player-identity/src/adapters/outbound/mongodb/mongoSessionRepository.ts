@@ -1,5 +1,5 @@
 import type { Collection, Db } from 'mongodb'
-import { accountIdFrom } from '../../../domain/account/account.ts'
+import { type AccountId, accountIdFrom } from '../../../domain/account/account.ts'
 import type { Session } from '../../../domain/session/session.ts'
 import type { SessionRepository } from '../../../domain/session/sessionRepository.ts'
 import { type SessionTokenHash, sessionTokenHashFrom } from '../../../domain/session/sessionToken.ts'
@@ -29,5 +29,9 @@ export class MongoSessionRepository implements SessionRepository {
 
     async deleteSession(tokenHash: SessionTokenHash): Promise<void> {
         await this.#sessions.deleteOne({ _id: tokenHash })
+    }
+
+    async deleteSessionsOfAccount(accountId: AccountId): Promise<void> {
+        await this.#sessions.deleteMany({ accountId })
     }
 }

@@ -9,6 +9,8 @@ export type Configuration = Readonly<{
     publicOrigin: string
     database: Readonly<{ uri: string; name: string }>
     logLevel: LogLevel
+    /** The key of the HMAC of the reset codes: changing it makes the codes in progress useless. */
+    resetCodeSecret: string
 }>
 
 /** One environment variable read: its value, or what is wrong with it. The message never repeats the value, which can hold a password. */
@@ -34,19 +36,29 @@ function readLogLevel(rawLevel = 'info'): Reading<LogLevel> {
     return level !== undefined ? succeed(level) : fail(`LOG_LEVEL must be one of ${LOG_LEVELS.join(', ')}`)
 }
 
+/** 256 bits written as text: shorter keys weaken the HMAC of the reset codes. */
+const SHORTEST_RESET_CODE_SECRET = 32
+
+function readResetCodeSecret(rawSecret: string | undefined): Reading<string> {
+    const isLongEnough = rawSecret !== undefined && rawSecret.length >= SHORTEST_RESET_CODE_SECRET
+    return isLongEnough ? succeed(rawSecret) : fail(`RESET_CODE_SECRET must be at least ${SHORTEST_RESET_CODE_SECRET} characters long`)
+}
+
 /** Reads the settings once, at start-up: every wrong variable is reported together, so one restart fixes them all. */
 export function readConfiguration(environment: Readonly<Record<string, string | undefined>>): Result<Configuration, readonly string[]> {
     const port = readPort(environment.PORT)
     const publicOrigin = readPublicOrigin(environment.PUBLIC_ORIGIN)
     const databaseUri = readDatabaseUri(environment.MONGODB_URI)
     const logLevel = readLogLevel(environment.LOG_LEVEL)
-    if (!port.ok || !publicOrigin.ok || !databaseUri.ok || !logLevel.ok) {
-        return fail([port, publicOrigin, databaseUri, logLevel].flatMap((reading) => (reading.ok ? [] : [reading.failure])))
+    const resetCodeSecret = readResetCodeSecret(environment.RESET_CODE_SECRET)
+    if (!port.ok || !publicOrigin.ok || !databaseUri.ok || !logLevel.ok || !resetCodeSecret.ok) {
+        return fail([port, publicOrigin, databaseUri, logLevel, resetCodeSecret].flatMap((reading) => (reading.ok ? [] : [reading.failure])))
     }
     return succeed({
         port: port.value,
         publicOrigin: publicOrigin.value,
         database: { uri: databaseUri.value, name: environment.MONGODB_DATABASE ?? 'player-identity' },
         logLevel: logLevel.value,
+        resetCodeSecret: resetCodeSecret.value,
     })
 }
