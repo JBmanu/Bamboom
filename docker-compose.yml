@@ -66,9 +66,9 @@ services:
       - MONGODB_URI=mongodb://mongo:27017
       # From the .env next to this file; without it the service stops at start and says so.
       - RESET_CODE_SECRET=${PLAYER_IDENTITY_RESET_CODE_SECRET:-}
-      # Gmail of the game from the .env next to this file; without it, every mail stays in Mailpit.
-      - SMTP_URL=${PLAYER_IDENTITY_SMTP_URL:-smtp://mailpit:1025}
-      - MAIL_FROM=${PLAYER_IDENTITY_MAIL_FROM:-Bamboom <no-reply@bamboom.test>}
+      # Always to Mailpit: it keeps every mail, and with .env.mailpit it also sends the chosen ones through Gmail.
+      - SMTP_URL=smtp://mailpit:1025
+      - MAIL_FROM=Bamboom <no-reply@bamboom.test>
     depends_on:
       mongo:
         condition: service_healthy
@@ -130,9 +130,13 @@ services:
       timeout: 5s
       retries: 12
 
-  # Catches every mail while developing: nothing leaves the computer. Its inbox is at http://localhost:8025
+  # Keeps every mail at http://localhost:8025. Without .env.mailpit nothing leaves the computer;
+  # with it, the mails for the addresses of MP_SMTP_RELAY_MATCHING also leave through the Gmail of the game.
   mailpit:
     image: axllent/mailpit:v1.34.0
+    env_file:
+      - path: .env.mailpit
+        required: false
     ports:
       - "127.0.0.1:1025:1025"
       - "127.0.0.1:8025:8025"
