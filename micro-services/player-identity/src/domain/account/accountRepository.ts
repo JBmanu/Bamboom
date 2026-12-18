@@ -1,5 +1,5 @@
-import type { Failure } from '../shared/failures.ts'
-import type { Result } from '../shared/result.ts'
+import type { Failure } from '../shared/errors/failures.ts'
+import type { Result } from '../shared/errors/result.ts'
 import type { Account, AccountId } from './account.ts'
 import type { EmailAddress } from './emailAddress.ts'
 
@@ -15,4 +15,6 @@ export type AccountRepository = Readonly<{
     saveNewAccount: (account: Account) => Promise<Result<void, AccountAlreadyExists>>
     findAccountByEmail: (email: EmailAddress) => Promise<Account | undefined>
     findAccountById: (id: AccountId) => Promise<Account | undefined>
+    /** Saves an account that already exists, such as one with a new password. */
+    saveChangedAccount: (account: Account) => Promise<void>
 }>

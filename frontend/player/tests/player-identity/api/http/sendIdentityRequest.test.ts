@@ -34,6 +34,56 @@ describe('sendIdentityRequest', () => {
         expect(await receivedRequest?.json()).toEqual(ADA_CREDENTIALS)
     })
 
+    it('given the app read in Italian, when a request is sent, then it asks for Italian in Accept-Language', async () => {
+        let receivedRequest: Request | undefined
+        identityApiServer.use(
+            identityApi.post('/password-reset/code-requests', ({ request, response }) => {
+                receivedRequest = request
+                return response(202).json({ resendAfterSeconds: 60 })
+            })
+        )
+
+        await sendIdentityRequest(
+            { ...testConnection, currentLanguage: () => 'it' },
+            { method: 'POST', path: '/password-reset/code-requests', body: { email: ADA_CREDENTIALS.email } }
+        )
+
+        expect(receivedRequest?.headers.get('Accept-Language')).toBe('it')
+    })
+
+    it('given the language changed between two requests, when the second is sent, then it carries the new language', async () => {
+        const askedLanguages: (string | null)[] = []
+        identityApiServer.use(
+            identityApi.get('/session', ({ request, response }) => {
+                askedLanguages.push(request.headers.get('Accept-Language'))
+                return response(200).json({ player: null })
+            })
+        )
+        let appLanguage = 'en'
+        const connection = { ...testConnection, currentLanguage: () => appLanguage }
+
+        await sendIdentityRequest(connection, { method: 'GET', path: '/session' })
+        appLanguage = 'it'
+        await sendIdentityRequest(connection, { method: 'GET', path: '/session' })
+
+        expect(askedLanguages).toEqual(['en', 'it'])
+    })
+
+    it('given no language of the app, when a request is sent, then the default of the fetch stays', async () => {
+        let receivedRequest: Request | undefined
+        identityApiServer.use(
+            identityApi.get('/session', ({ request, response }) => {
+                receivedRequest = request
+                return response(200).json({ player: null })
+            })
+        )
+
+        await sendIdentityRequest({ ...testConnection, currentLanguage: () => '' }, { method: 'GET', path: '/session' })
+
+        // Node's fetch sends `*`, a browser its own languages: in both, never an empty header.
+        expect(receivedRequest?.headers.get('Accept-Language')).toBe('*')
+    })
+
     it('given an answer with no content, when a request is sent, then its body is undefined', async () => {
         identityApiServer.use(identityApi.delete('/session', ({ response }) => response(204).empty()))
 

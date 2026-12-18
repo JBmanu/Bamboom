@@ -1,9 +1,10 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { checkAttemptAllowed, countAttempt, LOG_IN_BY_EMAIL, secondsToWait } from '../../../src/domain/attempt-limits/attemptWindow.ts'
+import { checkAttemptAllowed, countAttempt, LOG_IN_BY_EMAIL, REQUEST_RESET_CODE_BY_EMAIL, secondsToWait } from '../../../src/domain/attempt-limits/attemptWindow.ts'
 import { durationOfMinutes, instantAt } from '../../../src/domain/shared/time.ts'
+import { DAY, HOUR, MINUTE } from '../../support/timeUnits.ts'
 
-const FIFTEEN_MINUTES_IN_MILLISECONDS = 15 * 60 * 1000
+const FIFTEEN_MINUTES = 15 * MINUTE
 
 /** Any rule a service could choose: from 1 to 20 attempts in 1 to 60 minutes. */
 const anyRule = fc.record({
@@ -12,7 +13,7 @@ const anyRule = fc.record({
 })
 
 /** Any moment of the next ten years, in milliseconds. */
-const anyMoment = fc.integer({ min: 0, max: 10 * 365 * 24 * 60 * 60 * 1000 })
+const anyMoment = fc.integer({ min: 0, max: 10 * 365 * DAY })
 
 /** Counts `attempts` attempts, all at `moment`. */
 function windowAfter(attempts: number, moment: number, rule: Parameters<typeof countAttempt>[2]) {
@@ -23,7 +24,13 @@ function windowAfter(attempts: number, moment: number, rule: Parameters<typeof c
 
 describe('the rule of failed log-ins for one email', () => {
     it('given the standards, then 10 failed log-ins are allowed every 15 minutes', () => {
-        expect(LOG_IN_BY_EMAIL).toEqual({ limit: 10, windowLength: FIFTEEN_MINUTES_IN_MILLISECONDS })
+        expect(LOG_IN_BY_EMAIL).toEqual({ limit: 10, windowLength: FIFTEEN_MINUTES })
+    })
+})
+
+describe('the rule of reset code requests for one email', () => {
+    it('given the limit OWASP asks for on reset requests, then 5 requests are allowed every hour', () => {
+        expect(REQUEST_RESET_CODE_BY_EMAIL).toEqual({ limit: 5, windowLength: HOUR })
     })
 })
 
@@ -31,7 +38,7 @@ describe('AttemptWindow', () => {
     it('given no attempt yet, when the first one is counted, then a window opens that ends one window length later', () => {
         const rule = { limit: 3, windowLength: durationOfMinutes(15) }
 
-        expect(countAttempt(undefined, instantAt(1_000), rule)).toEqual({ attempts: 1, endsAt: instantAt(1_000 + FIFTEEN_MINUTES_IN_MILLISECONDS) })
+        expect(countAttempt(undefined, instantAt(1_000), rule)).toEqual({ attempts: 1, endsAt: instantAt(1_000 + FIFTEEN_MINUTES) })
     })
 
     it('given an open window, when another attempt is counted, then the count grows and the end stays where it was', () => {
@@ -70,12 +77,12 @@ describe('AttemptWindow', () => {
         const blockedWindow = countAttempt(undefined, instantAt(1_000), rule)
 
         expect(checkAttemptAllowed(blockedWindow, blockedWindow.endsAt, rule).ok).toBe(true)
-        expect(countAttempt(blockedWindow, blockedWindow.endsAt, rule)).toEqual({ attempts: 1, endsAt: instantAt(blockedWindow.endsAt + FIFTEEN_MINUTES_IN_MILLISECONDS) })
+        expect(countAttempt(blockedWindow, blockedWindow.endsAt, rule)).toEqual({ attempts: 1, endsAt: instantAt(blockedWindow.endsAt + FIFTEEN_MINUTES) })
     })
 
     it('given the limit reached, from the moment the window ends, then attempts are allowed again', () => {
         fc.assert(
-            fc.property(anyRule, anyMoment, fc.nat({ max: 24 * 60 * 60 * 1000 }), (rule, moment, delayAfterTheEnd) => {
+            fc.property(anyRule, anyMoment, fc.nat({ max: DAY }), (rule, moment, delayAfterTheEnd) => {
                 const blockedWindow = windowAfter(rule.limit, moment, rule)
                 if (blockedWindow === undefined) throw new Error('a rule has at least one attempt')
 
@@ -86,7 +93,7 @@ describe('AttemptWindow', () => {
 
     it('given a window that ended, when an attempt is counted, then a new window opens with that single attempt', () => {
         fc.assert(
-            fc.property(anyRule, anyMoment, fc.nat({ max: 24 * 60 * 60 * 1000 }), (rule, moment, delayAfterTheEnd) => {
+            fc.property(anyRule, anyMoment, fc.nat({ max: DAY }), (rule, moment, delayAfterTheEnd) => {
                 const endedWindow = windowAfter(rule.limit, moment, rule)
                 if (endedWindow === undefined) throw new Error('a rule has at least one attempt')
                 const newMoment = endedWindow.endsAt + delayAfterTheEnd
@@ -100,7 +107,7 @@ describe('AttemptWindow', () => {
 describe('secondsToWait', () => {
     it('given any wait still to come, then it is a whole number of seconds, at least 1, never shorter than the real wait', () => {
         fc.assert(
-            fc.property(anyMoment, fc.integer({ min: 1, max: 24 * 60 * 60 * 1000 }), (moment, millisecondsLeft) => {
+            fc.property(anyMoment, fc.integer({ min: 1, max: DAY }), (moment, millisecondsLeft) => {
                 const seconds = secondsToWait(instantAt(moment + millisecondsLeft), instantAt(moment))
 
                 expect(Number.isInteger(seconds)).toBe(true)

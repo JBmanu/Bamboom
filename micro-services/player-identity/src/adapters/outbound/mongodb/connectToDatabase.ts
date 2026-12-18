@@ -1,6 +1,6 @@
 import { type Db, MongoClient } from 'mongodb'
-import { awaitAsResult, runAsResult } from '../../../domain/shared/exceptionBoundary.ts'
-import type { Result } from '../../../domain/shared/result.ts'
+import { awaitAsResult, runAsResult } from '../../../domain/shared/errors/exceptionBoundary.ts'
+import type { Result } from '../../../domain/shared/errors/result.ts'
 
 export type DatabaseConnection = Readonly<{ database: Db; disconnect: () => Promise<void> }>
 

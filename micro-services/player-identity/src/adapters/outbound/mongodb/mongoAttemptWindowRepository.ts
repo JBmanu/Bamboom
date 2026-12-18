@@ -2,6 +2,7 @@ import type { Collection, Db } from 'mongodb'
 import type { AttemptRule, AttemptWindow } from '../../../domain/attempt-limits/attemptWindow.ts'
 import type { AttemptWindowRepository } from '../../../domain/attempt-limits/attemptWindowRepository.ts'
 import { addDuration, type Instant, instantAt } from '../../../domain/shared/time.ts'
+import { convertFoundDocument } from './convertFoundDocument.ts'
 import { ATTEMPT_WINDOWS, type AttemptWindowDocument } from './identityCollections.ts'
 
 function toAttemptWindow(document: AttemptWindowDocument): AttemptWindow {
@@ -38,8 +39,7 @@ export class MongoAttemptWindowRepository implements AttemptWindowRepository {
     }
 
     async findAttemptWindow(key: string): Promise<AttemptWindow | undefined> {
-        const document = await this.#windows.findOne({ _id: key })
-        return document === null ? undefined : toAttemptWindow(document)
+        return convertFoundDocument(await this.#windows.findOne({ _id: key }), toAttemptWindow)
     }
 
     async clearAttemptWindow(key: string): Promise<void> {

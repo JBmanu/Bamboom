@@ -1,6 +1,6 @@
 import type { Branded } from '../shared/branded.ts'
-import { fieldRules } from '../shared/fieldRules.ts'
-import { fail, type Result, succeed } from '../shared/result.ts'
+import { fail, type Result, succeed } from '../shared/errors/result.ts'
+import { fieldRules } from '../shared/validation/fieldRules.ts'
 
 /** A password typed at the log-in, kept exactly as typed so it matches the one that was hashed. */
 export type TypedPassword = Branded<string, 'TypedPassword'>

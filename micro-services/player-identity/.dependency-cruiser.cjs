@@ -39,7 +39,7 @@ module.exports = {
             comment: 'Changing the web framework must touch only the inbound adapters.',
             severity: 'error',
             from: { pathNot: '^src/adapters/inbound/' },
-            to: { path: '(^|/)node_modules/(@types/)?(express|express-openapi-validator|pino-http|cookie-parser)/' },
+            to: { path: '(^|/)node_modules/(@types/)?(express|express-openapi-validator|express-rate-limit|pino-http|cookie-parser)/' },
         },
         {
             name: 'mongodb-only-in-outbound-mongodb',
@@ -47,6 +47,13 @@ module.exports = {
             severity: 'error',
             from: { pathNot: '^src/adapters/outbound/mongodb/' },
             to: { path: '(^|/)node_modules/(mongodb|bson)/' },
+        },
+        {
+            name: 'mail-only-in-outbound-mail',
+            comment: 'Changing the way mails leave must touch only their adapter.',
+            severity: 'error',
+            from: { pathNot: '^src/adapters/outbound/mail/' },
+            to: { path: '(^|/)node_modules/(@types/)?nodemailer/' },
         },
         {
             name: 'configuration-only-in-composition-root',

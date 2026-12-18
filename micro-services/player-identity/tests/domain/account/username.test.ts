@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { createUsername, type Username, type UsernameKey, usernameKeyOf } from '../../../src/domain/account/username.ts'
-import { fail, succeed } from '../../../src/domain/shared/result.ts'
+import { fail, succeed } from '../../../src/domain/shared/errors/result.ts'
 
 /** Unwraps a username the test knows to be valid. */
 function validUsername(rawUsername: string): Username {

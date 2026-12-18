@@ -3,8 +3,9 @@ import { accountIdFrom } from '../../../src/domain/account/account.ts'
 import { isSessionActive, openSession } from '../../../src/domain/session/session.ts'
 import { sessionTokenHashFrom } from '../../../src/domain/session/sessionToken.ts'
 import { instantAt } from '../../../src/domain/shared/time.ts'
+import { DAY } from '../../support/timeUnits.ts'
 
-const SEVEN_DAYS_IN_MILLISECONDS = 7 * 24 * 60 * 60 * 1000
+const SEVEN_DAYS = 7 * DAY
 const openedAt = instantAt(1_000)
 const session = openSession({ tokenHash: sessionTokenHashFrom('hash-of-the-token'), accountId: accountIdFrom('account-1'), now: openedAt })
 
@@ -13,7 +14,7 @@ describe('Session', () => {
         expect(session).toEqual({
             tokenHash: 'hash-of-the-token',
             accountId: 'account-1',
-            expiresAt: instantAt(1_000 + SEVEN_DAYS_IN_MILLISECONDS),
+            expiresAt: instantAt(1_000 + SEVEN_DAYS),
         })
     })
 

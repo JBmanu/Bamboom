@@ -2,7 +2,7 @@ import request from 'supertest'
 import { describe, expect, it } from 'vitest'
 import { IDENTITY_PATHS } from '../../../../support/contractValues.ts'
 import { expectedProblem } from '../../../../support/expectedProblems.ts'
-import { VALID_REGISTRATION } from '../../../../support/testIdentities.ts'
+import { ADA } from '../../../../support/testIdentities.ts'
 import { createIdentityRoutesOnTestBed, createTestIdentityApp } from '../createTestIdentityApp.ts'
 
 describe('the Google profile routes while no profile is ever pending', () => {
@@ -25,7 +25,7 @@ describe('the Google profile routes while no profile is ever pending', () => {
     it('given nobody waiting, when a username is chosen, then the answer is session-expired', async () => {
         const response = await request(app)
             .post(IDENTITY_PATHS.pendingGoogleProfileCompletion)
-            .send({ username: ` ${VALID_REGISTRATION.username} ` })
+            .send({ username: ` ${ADA.username} ` })
 
         expect(response.status).toBe(401)
         expect(response.body).toEqual(expectedProblem('session-expired'))
