@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { checkAttemptAllowed, countAttempt, LOG_IN_BY_EMAIL, secondsToWait } from '../../../src/domain/attempt-limits/attemptWindow.ts'
+import { checkAttemptAllowed, countAttempt, LOG_IN_BY_EMAIL, REQUEST_RESET_CODE_BY_EMAIL, secondsToWait } from '../../../src/domain/attempt-limits/attemptWindow.ts'
 import { durationOfMinutes, instantAt } from '../../../src/domain/shared/time.ts'
 
 const FIFTEEN_MINUTES_IN_MILLISECONDS = 15 * 60 * 1000
@@ -24,6 +24,12 @@ function windowAfter(attempts: number, moment: number, rule: Parameters<typeof c
 describe('the rule of failed log-ins for one email', () => {
     it('given the standards, then 10 failed log-ins are allowed every 15 minutes', () => {
         expect(LOG_IN_BY_EMAIL).toEqual({ limit: 10, windowLength: FIFTEEN_MINUTES_IN_MILLISECONDS })
+    })
+})
+
+describe('the rule of reset code requests for one email', () => {
+    it('given the limit OWASP asks for on reset requests, then 5 requests are allowed every hour', () => {
+        expect(REQUEST_RESET_CODE_BY_EMAIL).toEqual({ limit: 5, windowLength: 60 * 60 * 1000 })
     })
 })
 

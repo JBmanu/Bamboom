@@ -5,12 +5,19 @@ export type Duration = Branded<number, 'Duration'>
 /** A moment, in milliseconds: what the clock of the service gives. */
 export type Instant = Branded<number, 'Instant'>
 
-const MILLISECONDS_IN_A_MINUTE = 60 * 1000
+/** Also turns a wait into the whole seconds of `Retry-After`. */
+export const MILLISECONDS_IN_A_SECOND = 1000
+const MILLISECONDS_IN_A_MINUTE = 60 * MILLISECONDS_IN_A_SECOND
 const MINUTES_IN_A_DAY = 24 * 60
 
 /** Trusted: only the clock and the database give instants, so nothing is checked. */
 export function instantAt(milliseconds: number): Instant {
     return milliseconds as Instant
+}
+
+/** Seconds as a Duration: the unit of the wait before a new reset code. */
+export function durationOfSeconds(seconds: number): Duration {
+    return (seconds * MILLISECONDS_IN_A_SECOND) as Duration
 }
 
 /** Minutes as a Duration, so a number of minutes is never added to an instant as milliseconds. */

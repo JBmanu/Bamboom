@@ -1,7 +1,11 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import { addDuration, type Duration, durationOfDays, durationOfMinutes, type Instant, instantAt } from '../../../src/domain/shared/time.ts'
+import { addDuration, type Duration, durationOfDays, durationOfMinutes, durationOfSeconds, type Instant, instantAt } from '../../../src/domain/shared/time.ts'
 
 describe('time', () => {
+    it('given a number of seconds, when it becomes a duration, then it counts milliseconds', () => {
+        expect(durationOfSeconds(60)).toBe(60_000)
+    })
+
     it('given a number of minutes, when it becomes a duration, then it counts milliseconds', () => {
         expect(durationOfMinutes(15)).toBe(900_000)
     })

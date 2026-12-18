@@ -11,8 +11,13 @@ export const failures = {
     googleSignInCancelled: { code: 'google-sign-in-cancelled' },
     tooManyAttempts: { code: 'too-many-attempts' },
 } as const satisfies Record<string, { code: string }>
-
 export type FailureName = keyof typeof failures
-
-/** One failure, or only some of them: `Failure<'invalidCredentials' | 'tooManyAttempts'>`. */
 export type Failure<Name extends FailureName = FailureName> = (typeof failures)[Name]
+
+/** Failures the service handles itself: never answered, so never in the contract. */
+export const internalFailures = {
+    malformedResetCode: { code: 'malformed-reset-code' },
+    malformedResetToken: { code: 'malformed-reset-token' },
+} as const satisfies Record<string, { code: string }>
+export type InternalFailureName = keyof typeof internalFailures
+export type InternalFailure<Name extends InternalFailureName = InternalFailureName> = (typeof internalFailures)[Name]
