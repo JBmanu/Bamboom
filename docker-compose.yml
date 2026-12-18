@@ -66,8 +66,9 @@ services:
       - MONGODB_URI=mongodb://mongo:27017
       # From the .env next to this file; without it the service stops at start and says so.
       - RESET_CODE_SECRET=${PLAYER_IDENTITY_RESET_CODE_SECRET:-}
-      - SMTP_URL=smtp://mailpit:1025
-      - MAIL_FROM=Bamboom <no-reply@bamboom.test>
+      # Gmail of the game from the .env next to this file; without it, every mail stays in Mailpit.
+      - SMTP_URL=${PLAYER_IDENTITY_SMTP_URL:-smtp://mailpit:1025}
+      - MAIL_FROM=${PLAYER_IDENTITY_MAIL_FROM:-Bamboom <no-reply@bamboom.test>}
     depends_on:
       mongo:
         condition: service_healthy
