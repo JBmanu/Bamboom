@@ -6,6 +6,7 @@ import type { PasswordResetRepository } from '../../../domain/password-reset/pas
 import { resetCodeHashFrom } from '../../../domain/password-reset/resetCode.ts'
 import { type ResetTokenHash, resetTokenHashFrom } from '../../../domain/password-reset/resetToken.ts'
 import { instantAt } from '../../../domain/shared/time.ts'
+import { convertFoundDocument } from './convertFoundDocument.ts'
 import { PASSWORD_RESETS, type PasswordResetDocument } from './identityCollections.ts'
 
 function toDocument(reset: PasswordReset): PasswordResetDocument {
@@ -53,13 +54,11 @@ export class MongoPasswordResetRepository implements PasswordResetRepository {
     }
 
     async findPasswordResetByEmail(email: EmailAddress): Promise<PasswordReset | undefined> {
-        const document = await this.#resets.findOne({ _id: email })
-        return document === null ? undefined : toPasswordReset(document)
+        return convertFoundDocument(await this.#resets.findOne({ _id: email }), toPasswordReset)
     }
 
     async findPasswordResetByTokenHash(tokenHash: ResetTokenHash): Promise<PasswordReset | undefined> {
-        const document = await this.#resets.findOne({ tokenHash })
-        return document === null ? undefined : toPasswordReset(document)
+        return convertFoundDocument(await this.#resets.findOne({ tokenHash }), toPasswordReset)
     }
 
     async deletePasswordReset(email: EmailAddress): Promise<void> {

@@ -7,6 +7,7 @@ import { awaitAsResult } from '../../../domain/shared/errors/exceptionBoundary.t
 import { failures } from '../../../domain/shared/errors/failures.ts'
 import { fail, type Result, succeed } from '../../../domain/shared/errors/result.ts'
 import { instantAt } from '../../../domain/shared/time.ts'
+import { convertFoundDocument } from './convertFoundDocument.ts'
 import { ACCOUNTS, type AccountDocument } from './identityCollections.ts'
 
 const DUPLICATE_KEY = 11000
@@ -63,13 +64,11 @@ export class MongoAccountRepository implements AccountRepository {
     }
 
     async findAccountByEmail(email: EmailAddress): Promise<Account | undefined> {
-        const document = await this.#accounts.findOne({ email })
-        return document === null ? undefined : toAccount(document)
+        return convertFoundDocument(await this.#accounts.findOne({ email }), toAccount)
     }
 
     async findAccountById(id: AccountId): Promise<Account | undefined> {
-        const document = await this.#accounts.findOne({ _id: id })
-        return document === null ? undefined : toAccount(document)
+        return convertFoundDocument(await this.#accounts.findOne({ _id: id }), toAccount)
     }
 
     async saveChangedAccount(account: Account): Promise<void> {

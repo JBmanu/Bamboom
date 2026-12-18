@@ -1,20 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { createTypedPassword } from '../../../src/domain/account/typedPassword.ts'
 import { createAccountTestBed, DECOY_PASSWORD_HASH, START, storeAdasAccount } from '../../support/accountTestBed.ts'
-import { validEmail } from '../../support/accountValues.ts'
+import { MINUTE } from '../../support/timeUnits.ts'
+import { validEmail, validTypedPassword } from '../../support/validValues.ts'
 
-const FIFTEEN_MINUTES_IN_MILLISECONDS = 15 * 60 * 1000
 const LOG_IN_LIMIT = 10
 
-function typedPassword(rawPassword: string) {
-    const password = createTypedPassword(rawPassword)
-    if (!password.ok) throw new Error(`${rawPassword} should be a typed password`)
-    return password.value
-}
-
 const adasEmail = validEmail('ada@example.com')
-const rightCredentials = { email: adasEmail, password: typedPassword('correct horse') }
-const wrongCredentials = { email: adasEmail, password: typedPassword('wrong horse') }
+const rightCredentials = { email: adasEmail, password: validTypedPassword('correct horse') }
+const wrongCredentials = { email: adasEmail, password: validTypedPassword('wrong horse') }
 
 async function failLogIns(testBed: ReturnType<typeof createAccountTestBed>, times: number) {
     for (let failure = 0; failure < times; failure += 1) await testBed.logIn(wrongCredentials)
@@ -53,14 +46,14 @@ describe('logIn', () => {
         expect(outcome).toEqual({ ok: false, failure: { code: 'invalid-credentials' } })
         expect(await testBed.attemptWindows.findAttemptWindow('log-in-by-email:ada@example.com')).toEqual({
             attempts: 1,
-            endsAt: START + FIFTEEN_MINUTES_IN_MILLISECONDS,
+            endsAt: START + 15 * MINUTE,
         })
     })
 
     it('given an email with no account, when someone logs in with it, then the answer is the same as for a wrong password, and it is counted too', async () => {
         const testBed = createAccountTestBed()
 
-        const outcome = await testBed.logIn({ email: validEmail('nobody@example.com'), password: typedPassword('correct horse') })
+        const outcome = await testBed.logIn({ email: validEmail('nobody@example.com'), password: validTypedPassword('correct horse') })
 
         expect(outcome).toEqual({ ok: false, failure: { code: 'invalid-credentials' } })
         expect((await testBed.attemptWindows.findAttemptWindow('log-in-by-email:nobody@example.com'))?.attempts).toBe(1)
@@ -69,7 +62,7 @@ describe('logIn', () => {
     it('given an email with no account, when someone logs in with it, then a password is still checked against the decoy hash, so it takes as long', async () => {
         const testBed = createAccountTestBed()
 
-        await testBed.logIn({ email: validEmail('nobody@example.com'), password: typedPassword('correct horse') })
+        await testBed.logIn({ email: validEmail('nobody@example.com'), password: validTypedPassword('correct horse') })
 
         expect(testBed.passwordHasher.checkedHashes).toEqual([DECOY_PASSWORD_HASH])
     })
@@ -82,7 +75,7 @@ describe('logIn', () => {
 
         const outcome = await testBed.logIn(rightCredentials)
 
-        expect(outcome).toEqual({ ok: false, failure: { code: 'too-many-attempts', retryAllowedAt: START + FIFTEEN_MINUTES_IN_MILLISECONDS } })
+        expect(outcome).toEqual({ ok: false, failure: { code: 'too-many-attempts', retryAllowedAt: START + 15 * MINUTE } })
         expect(testBed.passwordHasher.checkedHashes).toHaveLength(checksBefore)
     })
 
@@ -101,7 +94,7 @@ describe('logIn', () => {
         await storeAdasAccount(testBed)
         await failLogIns(testBed, LOG_IN_LIMIT)
 
-        testBed.clock.moveTo(START + FIFTEEN_MINUTES_IN_MILLISECONDS)
+        testBed.clock.moveTo(START + 15 * MINUTE)
         const outcome = await testBed.logIn(rightCredentials)
 
         expect(outcome.ok).toBe(true)
@@ -121,7 +114,7 @@ describe('logIn', () => {
         const testBed = createAccountTestBed()
         await storeAdasAccount(testBed)
         for (let failure = 0; failure < LOG_IN_LIMIT; failure += 1) {
-            await testBed.logIn({ email: validEmail('grace@example.com'), password: typedPassword('anything') })
+            await testBed.logIn({ email: validEmail('grace@example.com'), password: validTypedPassword('anything') })
         }
 
         const outcome = await testBed.logIn(rightCredentials)

@@ -1,23 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { accountIdFrom } from '../../../src/domain/account/account.ts'
-import { createNewPassword } from '../../../src/domain/account/newPassword.ts'
-import { openSession } from '../../../src/domain/session/session.ts'
 import { sessionTokenHashFrom } from '../../../src/domain/session/sessionToken.ts'
 import { durationOfMinutes, instantAt } from '../../../src/domain/shared/time.ts'
 import { START, storeAdasAccount } from '../../support/accountTestBed.ts'
-import { validEmail } from '../../support/accountValues.ts'
 import { fakeResetCode, fakeResetToken, neverAnsweringMailer, RecordingMailer } from '../../support/fakeTechnicalPorts.ts'
 import { createPasswordResetTestBed, type PasswordResetTestBed } from '../../support/passwordResetTestBed.ts'
+import { sessionOf } from '../../support/testRecords.ts'
 import { HOUR, MINUTE, SECOND } from '../../support/timeUnits.ts'
+import { validEmail, validNewPassword } from '../../support/validValues.ts'
 
 const ADA_EMAIL = validEmail('ada@example.com')
 const NOBODYS_EMAIL = validEmail('nobody@example.com')
-
-function newPassword(rawPassword: string) {
-    const password = createNewPassword(rawPassword)
-    if (!password.ok) throw new Error(`${rawPassword} should be a new password`)
-    return password.value
-}
 
 /** Ada asks for a code, then confirms it: the first code the fake generator gives is `000001`, with the token `reset…01`. */
 async function confirmAdasReset(testBed: PasswordResetTestBed) {
@@ -157,7 +149,7 @@ describe('setNewPassword', () => {
     it('given no reset cookie, when a new password is chosen, then the proof is expired', async () => {
         const testBed = createPasswordResetTestBed()
 
-        expect(await testBed.setNewPassword({ resetToken: undefined, password: newPassword('a brand new password') })).toEqual({
+        expect(await testBed.setNewPassword({ resetToken: undefined, password: validNewPassword('a brand new password') })).toEqual({
             ok: false,
             failure: { code: 'reset-proof-expired' },
         })
@@ -168,7 +160,7 @@ describe('setNewPassword', () => {
         await storeAdasAccount(testBed)
         await testBed.requestResetCode({ email: ADA_EMAIL, language: 'en' })
 
-        expect(await testBed.setNewPassword({ resetToken: fakeResetToken(1), password: newPassword('a brand new password') })).toEqual({
+        expect(await testBed.setNewPassword({ resetToken: fakeResetToken(1), password: validNewPassword('a brand new password') })).toEqual({
             ok: false,
             failure: { code: 'reset-not-confirmed' },
         })
@@ -177,18 +169,16 @@ describe('setNewPassword', () => {
     it('given a confirmed reset, when a new password is chosen, then the hash changes, every session of Ada ends, the reset is forgotten and so are her failed log-ins', async () => {
         const testBed = createPasswordResetTestBed()
         await confirmAdasReset(testBed)
-        const sessionOf = (owner: string) =>
-            openSession({ tokenHash: sessionTokenHashFrom(`hash-of-${owner}`), accountId: accountIdFrom(`account-of-${owner}`), now: instantAt(START) })
         await testBed.sessions.saveSession(sessionOf('ada'))
         await testBed.sessions.saveSession(sessionOf('grace'))
         await testBed.attemptWindows.countAttempt('log-in-by-email:ada@example.com', instantAt(START), { limit: 10, windowLength: durationOfMinutes(15) })
 
-        const outcome = await testBed.setNewPassword({ resetToken: fakeResetToken(1), password: newPassword('a brand new password') })
+        const outcome = await testBed.setNewPassword({ resetToken: fakeResetToken(1), password: validNewPassword('a brand new password') })
 
         expect(outcome).toEqual({ ok: true, value: undefined })
         expect((await testBed.accounts.findAccountByEmail(ADA_EMAIL))?.passwordHash).toBe('hashed(a brand new password)')
-        expect(await testBed.sessions.findSessionByTokenHash(sessionTokenHashFrom('hash-of-ada'))).toBeUndefined()
-        expect(await testBed.sessions.findSessionByTokenHash(sessionTokenHashFrom('hash-of-grace'))).toBeDefined()
+        expect(await testBed.sessions.findSessionByTokenHash(sessionTokenHashFrom('hash-of-ada-laptop'))).toBeUndefined()
+        expect(await testBed.sessions.findSessionByTokenHash(sessionTokenHashFrom('hash-of-grace-laptop'))).toBeDefined()
         expect(await testBed.passwordResets.findPasswordResetByEmail(ADA_EMAIL)).toBeUndefined()
         expect(await testBed.attemptWindows.findAttemptWindow('log-in-by-email:ada@example.com')).toBeUndefined()
     })
@@ -197,7 +187,7 @@ describe('setNewPassword', () => {
         const testBed = createPasswordResetTestBed()
         await confirmAdasReset(testBed)
 
-        const outcome = await testBed.setNewPassword({ resetToken: fakeResetToken(1), password: newPassword('password123') })
+        const outcome = await testBed.setNewPassword({ resetToken: fakeResetToken(1), password: validNewPassword('password123') })
 
         expect(outcome).toEqual({ ok: false, failure: { code: 'password-too-common' } })
         expect((await testBed.accounts.findAccountByEmail(ADA_EMAIL))?.passwordHash).toBe('hashed(correct horse)')
@@ -213,7 +203,9 @@ describe('setNewPassword', () => {
         const testBed = createPasswordResetTestBed({ eventPublisher: failingPublisher })
         await confirmAdasReset(testBed)
 
-        await expect(testBed.setNewPassword({ resetToken: fakeResetToken(1), password: newPassword('a brand new password') })).rejects.toThrow('the sessions could not be ended')
+        await expect(testBed.setNewPassword({ resetToken: fakeResetToken(1), password: validNewPassword('a brand new password') })).rejects.toThrow(
+            'the sessions could not be ended',
+        )
         expect(await testBed.passwordResets.findPasswordResetByEmail(ADA_EMAIL)).toEqual(expect.objectContaining({ phase: 'confirmed' }))
     })
 })

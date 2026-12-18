@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { checkPasswordAcceptable } from '../../../src/domain/account/passwordPolicy.ts'
 import { fail, succeed } from '../../../src/domain/shared/errors/result.ts'
-import { validEmail, validNewPassword, validUsername } from '../../support/accountValues.ts'
+import { validEmail, validNewPassword, validUsername } from '../../support/validValues.ts'
 
 const passwordTooCommon = fail({ code: 'password-too-common' })
 

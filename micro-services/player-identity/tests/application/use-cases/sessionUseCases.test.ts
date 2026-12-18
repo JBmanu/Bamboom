@@ -5,8 +5,8 @@ import type { SessionToken } from '../../../src/domain/session/sessionToken.ts'
 import { instantAt } from '../../../src/domain/shared/time.ts'
 import { createAccountTestBed, START, storeAdasAccount } from '../../support/accountTestBed.ts'
 import { fakeSessionToken } from '../../support/fakeTechnicalPorts.ts'
+import { DAY } from '../../support/timeUnits.ts'
 
-const SEVEN_DAYS_IN_MILLISECONDS = 7 * 24 * 60 * 60 * 1000
 const adasToken = fakeSessionToken(1)
 const adasOtherDeviceToken = fakeSessionToken(2)
 const unknownToken = fakeSessionToken(3)
@@ -48,7 +48,7 @@ describe('fetchCurrentPlayer', () => {
     it('given an open session, one millisecond before it ends, then its owner is still signed in', async () => {
         const testBed = await signInAda()
 
-        testBed.clock.moveTo(START + SEVEN_DAYS_IN_MILLISECONDS - 1)
+        testBed.clock.moveTo(START + 7 * DAY - 1)
 
         expect(await testBed.fetchCurrentPlayer(adasToken)).toBeDefined()
     })
@@ -56,7 +56,7 @@ describe('fetchCurrentPlayer', () => {
     it('given a session that has just ended but is still stored, when the player is fetched, then nobody is signed in', async () => {
         const testBed = await signInAda()
 
-        testBed.clock.moveTo(START + SEVEN_DAYS_IN_MILLISECONDS)
+        testBed.clock.moveTo(START + 7 * DAY)
 
         expect(await testBed.fetchCurrentPlayer(adasToken)).toBeUndefined()
     })

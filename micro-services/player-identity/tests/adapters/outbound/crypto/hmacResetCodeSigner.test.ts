@@ -1,20 +1,15 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { createHmacResetCodeSigner } from '../../../../src/adapters/outbound/crypto/hmacResetCodeSigner.ts'
-import { type ResetCode, readResetCode, resetCodeHashFrom } from '../../../../src/domain/password-reset/resetCode.ts'
-
-function resetCodeOf(rawCode: string): ResetCode {
-    const code = readResetCode(rawCode)
-    if (!code.ok) throw new Error(`${rawCode} should be a reset code`)
-    return code.value
-}
+import { resetCodeHashFrom } from '../../../../src/domain/password-reset/resetCode.ts'
+import { validResetCode } from '../../../support/validValues.ts'
 
 const SECRET = 'a-secret-of-the-tests-at-least-32-characters'
 const ANOTHER_SECRET = 'another-secret-of-the-tests-32-characters-long'
-const CODE = resetCodeOf('012345')
+const CODE = validResetCode('012345')
 /** Computed outside the service (Python `hmac` with SHA-256 and SECRET), so the test does not trust the code it checks. */
 const HMAC_OF_CODE = '029aee0ff9fa6f5745894892f63dc03458698156bf336bc393647e915d800b0f'
-const sixDigitCode = fc.integer({ min: 0, max: 999_999 }).map((number) => resetCodeOf(String(number).padStart(6, '0')))
+const sixDigitCode = fc.integer({ min: 0, max: 999_999 }).map((number) => validResetCode(String(number).padStart(6, '0')))
 
 describe('the HMAC reset code signer', () => {
     const signer = createHmacResetCodeSigner(SECRET)

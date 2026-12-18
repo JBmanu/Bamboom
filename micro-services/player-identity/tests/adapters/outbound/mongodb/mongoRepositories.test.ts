@@ -13,14 +13,13 @@ import { MongoAccountRepository } from '../../../../src/adapters/outbound/mongod
 import { MongoAttemptWindowRepository } from '../../../../src/adapters/outbound/mongodb/mongoAttemptWindowRepository.ts'
 import { MongoPasswordResetRepository } from '../../../../src/adapters/outbound/mongodb/mongoPasswordResetRepository.ts'
 import { MongoSessionRepository } from '../../../../src/adapters/outbound/mongodb/mongoSessionRepository.ts'
-import { accountIdFrom, passwordHashFrom, registerAccount } from '../../../../src/domain/account/account.ts'
+import { accountIdFrom } from '../../../../src/domain/account/account.ts'
 import { startPasswordReset } from '../../../../src/domain/password-reset/passwordReset.ts'
 import { resetCodeHashFrom } from '../../../../src/domain/password-reset/resetCode.ts'
 import { resetTokenHashFrom } from '../../../../src/domain/password-reset/resetToken.ts'
 import { openSession } from '../../../../src/domain/session/session.ts'
 import { sessionTokenHashFrom } from '../../../../src/domain/session/sessionToken.ts'
 import { instantAt } from '../../../../src/domain/shared/time.ts'
-import { validEmail, validUsername } from '../../../support/accountValues.ts'
 import {
     describeAccountRepositoryContract,
     describeAttemptWindowRepositoryContract,
@@ -28,6 +27,8 @@ import {
     describeSessionRepositoryContract,
 } from '../../../support/repositoryContracts.ts'
 import { MONGOD_DOWNLOAD_TIMEOUT, startTestDatabase } from '../../../support/testDatabase.ts'
+import { accountOf } from '../../../support/testRecords.ts'
+import { validEmail, validUsername } from '../../../support/validValues.ts'
 
 let testServer: MongoMemoryServer
 let client: MongoClient
@@ -110,13 +111,7 @@ describe('the collections of the service in MongoDB', () => {
 
     it('given a saved account, then its document keeps the nickname as typed, its key in lower case and real dates', async () => {
         const database = await prepareEmptyDatabase()
-        const account = registerAccount({
-            id: accountIdFrom('account-of-ada'),
-            email: validEmail('ada@example.com'),
-            username: validUsername('Ada_99'),
-            passwordHash: passwordHashFrom('hash-of-ada'),
-            now: instantAt(1_000),
-        })
+        const account = accountOf('ada', { username: validUsername('Ada_99') })
 
         await new MongoAccountRepository(database).saveNewAccount(account)
 

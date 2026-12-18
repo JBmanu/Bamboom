@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { accountIdFrom, passwordHashFrom, registerAccount, toPlayer } from '../../../src/domain/account/account.ts'
 import { instantAt } from '../../../src/domain/shared/time.ts'
-import { validEmail, validUsername } from '../../support/accountValues.ts'
+import { validEmail, validUsername } from '../../support/validValues.ts'
 
 const registration = {
     id: accountIdFrom('5f0c2b8e-1a2b-4c3d-8e9f-0a1b2c3d4e5f'),

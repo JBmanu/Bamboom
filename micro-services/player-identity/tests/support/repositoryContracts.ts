@@ -1,29 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { accountIdFrom, passwordHashFrom, registerAccount } from '../../src/domain/account/account.ts'
+import { accountIdFrom, passwordHashFrom } from '../../src/domain/account/account.ts'
 import type { AccountRepository } from '../../src/domain/account/accountRepository.ts'
 import type { AttemptWindowRepository } from '../../src/domain/attempt-limits/attemptWindowRepository.ts'
-import { type ConfirmedPasswordReset, startPasswordReset } from '../../src/domain/password-reset/passwordReset.ts'
+import type { ConfirmedPasswordReset } from '../../src/domain/password-reset/passwordReset.ts'
 import type { PasswordResetRepository } from '../../src/domain/password-reset/passwordResetRepository.ts'
-import { resetCodeHashFrom } from '../../src/domain/password-reset/resetCode.ts'
 import { resetTokenHashFrom } from '../../src/domain/password-reset/resetToken.ts'
-import { openSession } from '../../src/domain/session/session.ts'
 import type { SessionRepository } from '../../src/domain/session/sessionRepository.ts'
 import { sessionTokenHashFrom } from '../../src/domain/session/sessionToken.ts'
 import { durationOfMinutes, instantAt } from '../../src/domain/shared/time.ts'
-import { validEmail, validUsername } from './accountValues.ts'
-
-const FIFTEEN_MINUTES_IN_MILLISECONDS = 15 * 60 * 1000
-
-/** An account with values of its own, so two accounts of one test never collide by accident. */
-function accountOf(name: string, email = `${name}@example.com`) {
-    return registerAccount({
-        id: accountIdFrom(`account-of-${name}`),
-        email: validEmail(email),
-        username: validUsername(name),
-        passwordHash: passwordHashFrom(`hash-of-${name}`),
-        now: instantAt(1_000),
-    })
-}
+import { accountOf, passwordResetOf, sessionOf } from './testRecords.ts'
+import { MINUTE } from './timeUnits.ts'
+import { validEmail, validUsername } from './validValues.ts'
 
 /** What every account repository must do, in memory or in MongoDB. `createRepository` gives an empty one. */
 export function describeAccountRepositoryContract(adapterName: string, createRepository: () => Promise<AccountRepository>) {
@@ -49,7 +36,7 @@ export function describeAccountRepositoryContract(adapterName: string, createRep
             const ada = accountOf('ada')
             await repository.saveNewAccount(ada)
 
-            const sameEmail = await repository.saveNewAccount(accountOf('grace', 'ada@example.com'))
+            const sameEmail = await repository.saveNewAccount(accountOf('grace', { email: validEmail('ada@example.com') }))
 
             expect(sameEmail).toEqual({ ok: false, failure: { code: 'email-already-registered' } })
             expect(await repository.findAccountByEmail(ada.email)).toEqual(ada)
@@ -113,13 +100,10 @@ export function describeAccountRepositoryContract(adapterName: string, createRep
 
 /** What every session repository must do. */
 export function describeSessionRepositoryContract(adapterName: string, createRepository: () => Promise<SessionRepository>) {
-    const sessionOf = (name: string, owner = 'ada') =>
-        openSession({ tokenHash: sessionTokenHashFrom(`hash-of-${name}`), accountId: accountIdFrom(`account-of-${owner}`), now: instantAt(1_000) })
-
     describe(`SessionRepository contract: ${adapterName}`, () => {
         it('given a saved session, when it is looked for by the hash of its token, then it is found as it was saved', async () => {
             const repository = await createRepository()
-            const laptopSession = sessionOf('laptop')
+            const laptopSession = sessionOf('ada', 'laptop')
             await repository.saveSession(laptopSession)
 
             expect(await repository.findSessionByTokenHash(laptopSession.tokenHash)).toEqual(laptopSession)
@@ -133,8 +117,8 @@ export function describeSessionRepositoryContract(adapterName: string, createRep
 
         it('given two sessions of one account, when one is deleted, then only that one is gone', async () => {
             const repository = await createRepository()
-            const laptopSession = sessionOf('laptop')
-            const phoneSession = sessionOf('phone')
+            const laptopSession = sessionOf('ada', 'laptop')
+            const phoneSession = sessionOf('ada', 'phone')
             await repository.saveSession(laptopSession)
             await repository.saveSession(phoneSession)
 
@@ -152,15 +136,15 @@ export function describeSessionRepositoryContract(adapterName: string, createRep
 
         it('given sessions of two accounts, when the sessions of one account are deleted, then all of them are gone and the others stay', async () => {
             const repository = await createRepository()
-            const graceSession = sessionOf('grace-phone', 'grace')
-            await repository.saveSession(sessionOf('laptop'))
-            await repository.saveSession(sessionOf('phone'))
+            const graceSession = sessionOf('grace', 'phone')
+            await repository.saveSession(sessionOf('ada', 'laptop'))
+            await repository.saveSession(sessionOf('ada', 'phone'))
             await repository.saveSession(graceSession)
 
             await repository.deleteSessionsOfAccount(accountIdFrom('account-of-ada'))
 
-            expect(await repository.findSessionByTokenHash(sessionTokenHashFrom('hash-of-laptop'))).toBeUndefined()
-            expect(await repository.findSessionByTokenHash(sessionTokenHashFrom('hash-of-phone'))).toBeUndefined()
+            expect(await repository.findSessionByTokenHash(sessionTokenHashFrom('hash-of-ada-laptop'))).toBeUndefined()
+            expect(await repository.findSessionByTokenHash(sessionTokenHashFrom('hash-of-ada-phone'))).toBeUndefined()
             expect(await repository.findSessionByTokenHash(graceSession.tokenHash)).toEqual(graceSession)
         })
 
@@ -182,7 +166,7 @@ export function describeAttemptWindowRepositoryContract(adapterName: string, cre
 
             const window = await repository.countAttempt('log-in:ada@example.com', instantAt(1_000), rule)
 
-            expect(window).toEqual({ attempts: 1, endsAt: instantAt(1_000 + FIFTEEN_MINUTES_IN_MILLISECONDS) })
+            expect(window).toEqual({ attempts: 1, endsAt: instantAt(1_000 + 15 * MINUTE) })
             expect(await repository.findAttemptWindow('log-in:ada@example.com')).toEqual(window)
         })
 
@@ -193,7 +177,7 @@ export function describeAttemptWindowRepositoryContract(adapterName: string, cre
             await repository.countAttempt('log-in:ada@example.com', instantAt(2_000), rule)
             const window = await repository.countAttempt('log-in:ada@example.com', instantAt(3_000), rule)
 
-            expect(window).toEqual({ attempts: 3, endsAt: instantAt(1_000 + FIFTEEN_MINUTES_IN_MILLISECONDS) })
+            expect(window).toEqual({ attempts: 3, endsAt: instantAt(1_000 + 15 * MINUTE) })
         })
 
         it('given a window that ended, at the very moment it ends, when an attempt is counted, then a new window opens', async () => {
@@ -202,7 +186,7 @@ export function describeAttemptWindowRepositoryContract(adapterName: string, cre
 
             const newWindow = await repository.countAttempt('log-in:ada@example.com', firstWindow.endsAt, rule)
 
-            expect(newWindow).toEqual({ attempts: 1, endsAt: instantAt(firstWindow.endsAt + FIFTEEN_MINUTES_IN_MILLISECONDS) })
+            expect(newWindow).toEqual({ attempts: 1, endsAt: instantAt(firstWindow.endsAt + 15 * MINUTE) })
         })
 
         it('given twenty attempts at the same moment, when they are counted together, then none is lost', async () => {
@@ -212,7 +196,7 @@ export function describeAttemptWindowRepositoryContract(adapterName: string, cre
 
             expect(await repository.findAttemptWindow('log-in:ada@example.com')).toEqual({
                 attempts: 20,
-                endsAt: instantAt(1_000 + FIFTEEN_MINUTES_IN_MILLISECONDS),
+                endsAt: instantAt(1_000 + 15 * MINUTE),
             })
         })
 
@@ -232,17 +216,6 @@ export function describeAttemptWindowRepositoryContract(adapterName: string, cre
 
             expect(await repository.findAttemptWindow('log-in:ada@example.com')).toBeUndefined()
         })
-    })
-}
-
-/** A reset of `name`, requested at `requestedAt`; `accountId` undefined for an email nobody uses. */
-function passwordResetOf(name: string, { requestedAt = 1_000, hasAccount = true } = {}) {
-    return startPasswordReset({
-        email: validEmail(`${name}@example.com`),
-        accountId: hasAccount ? accountIdFrom(`account-of-${name}`) : undefined,
-        tokenHash: resetTokenHashFrom(`token-hash-of-${name}-${requestedAt}`),
-        codeHash: resetCodeHashFrom(`code-hash-of-${name}-${requestedAt}`),
-        now: instantAt(requestedAt),
     })
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createAccountTestBed, START } from '../../support/accountTestBed.ts'
-import { validEmail, validNewPassword, validUsername } from '../../support/accountValues.ts'
 import { fakeSessionToken } from '../../support/fakeTechnicalPorts.ts'
+import { validEmail, validNewPassword, validUsername } from '../../support/validValues.ts'
 
 const SEVEN_DAYS_IN_MILLISECONDS = 7 * 24 * 60 * 60 * 1000
 const adaRegistration = { email: validEmail('ada@example.com'), username: validUsername('Ada_99'), password: validNewPassword('correct horse') }

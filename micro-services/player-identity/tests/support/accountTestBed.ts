@@ -1,12 +1,13 @@
 import { createLogIn } from '../../src/application/use-cases/logIn.ts'
 import { createRegister } from '../../src/application/use-cases/register.ts'
 import { createFetchCurrentPlayer, createLogOut } from '../../src/application/use-cases/sessionUseCases.ts'
-import { accountIdFrom, passwordHashFrom, registerAccount } from '../../src/domain/account/account.ts'
+import { passwordHashFrom } from '../../src/domain/account/account.ts'
 import type { AccountRepository } from '../../src/domain/account/accountRepository.ts'
 import { instantAt } from '../../src/domain/shared/time.ts'
-import { validEmail, validUsername } from './accountValues.ts'
 import { CountingIdentifierGenerator, CountingSecretGenerator, FakeClock, FakePasswordHasher, fakeSessionTokenHasher } from './fakeTechnicalPorts.ts'
 import { InMemoryAccountRepository, InMemoryAttemptWindowRepository, InMemorySessionRepository } from './inMemoryRepositories.ts'
+import { accountOf } from './testRecords.ts'
+import { validUsername } from './validValues.ts'
 
 export const DECOY_PASSWORD_HASH = passwordHashFrom('decoy-hash')
 export const START = 1_000_000
@@ -35,13 +36,7 @@ export function createAccountTestBed() {
 
 /** Ada's account, stored directly: the tests of logging in do not depend on registering. Her password is `correct horse`. */
 export async function storeAdasAccount(testBed: Readonly<{ accounts: AccountRepository }>) {
-    const account = registerAccount({
-        id: accountIdFrom('account-of-ada'),
-        email: validEmail('ada@example.com'),
-        username: validUsername('Ada_99'),
-        passwordHash: passwordHashFrom('hashed(correct horse)'),
-        now: instantAt(START),
-    })
+    const account = accountOf('ada', { username: validUsername('Ada_99'), passwordHash: passwordHashFrom('hashed(correct horse)'), registeredAt: instantAt(START) })
     await testBed.accounts.saveNewAccount(account)
     return account
 }
