@@ -1,3 +1,4 @@
+import type { InternalFailure } from '../../../domain/shared/failures.ts'
 import type { Result } from '../../../domain/shared/result.ts'
 
 /** What Google handed over for a person who still has to choose a username (filled in with the Google sign-in). */
@@ -10,7 +11,7 @@ export type FetchPendingGoogleProfile = () => Promise<PendingGoogleProfile | und
 export type CancelGoogleProfile = () => Promise<void>
 
 /** Without a pending profile there is nothing to complete. */
-export type NoPendingGoogleProfile = 'no-pending-google-profile'
+export type NoPendingGoogleProfile = InternalFailure<'noPendingGoogleProfile'>
 
 /** Chooses the username of the pending profile. Until the Google sign-in exists, nobody is ever waiting. */
 export type CompleteGoogleProfile = (command: Readonly<{ username: string }>) => Promise<Result<never, NoPendingGoogleProfile>>

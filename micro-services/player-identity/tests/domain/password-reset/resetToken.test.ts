@@ -2,7 +2,6 @@ import fc from 'fast-check'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { type ResetToken, type ResetTokenHash, readResetToken } from '../../../src/domain/password-reset/resetToken.ts'
 import type { SessionToken } from '../../../src/domain/session/sessionToken.ts'
-import { internalFailures } from '../../../src/domain/shared/failures.ts'
 import { fail, succeed } from '../../../src/domain/shared/result.ts'
 
 /** 32 random bytes in base64url, without padding: what the service puts in the reset cookie. */
@@ -24,7 +23,7 @@ describe('ResetToken', () => {
         ['with the + and / of plain base64', `${WELL_FORMED_TOKEN.slice(2)}+/`],
         ['with padding', `${WELL_FORMED_TOKEN.slice(1)}=`],
     ])('given a value %s, when a token is read from the reset cookie, then it is malformed and never reaches the database', (_case, malformedToken) => {
-        expect(readResetToken(malformedToken)).toEqual(fail(internalFailures.malformedResetToken))
+        expect(readResetToken(malformedToken)).toEqual(fail({ code: 'malformed-reset-token' }))
     })
 
     it('given a reset token, its hash and a session token, then the compiler never takes one for another', () => {

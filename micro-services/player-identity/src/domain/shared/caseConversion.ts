@@ -15,3 +15,11 @@ export type CodesNamed<Names extends string> = { readonly [Name in Names]: Reado
 export function codesNamed<const Names extends readonly string[]>(...names: Names): CodesNamed<Names[number]> {
     return Object.fromEntries(names.map((name) => [name, { code: convertCamelToKebabCase(name) }])) as CodesNamed<Names[number]>
 }
+
+/** `{ name: 'name-in-kebab-case' }` for each name: for values that are a code alone, such as the field rules. */
+export type KebabCaseNamed<Names extends string> = { readonly [Name in Names]: CamelToKebabCase<Name> }
+
+/** Builds a catalog of codes from their names alone. */
+export function kebabCaseNamed<const Names extends readonly string[]>(...names: Names): KebabCaseNamed<Names[number]> {
+    return Object.fromEntries(names.map((name) => [name, convertCamelToKebabCase(name)])) as KebabCaseNamed<Names[number]>
+}

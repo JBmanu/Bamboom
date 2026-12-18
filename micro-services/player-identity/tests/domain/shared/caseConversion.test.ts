@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import { type CamelToKebabCase, codesNamed, convertCamelToKebabCase } from '../../../src/domain/shared/caseConversion.ts'
+import { type CamelToKebabCase, codesNamed, convertCamelToKebabCase, kebabCaseNamed } from '../../../src/domain/shared/caseConversion.ts'
 
 const lowerCaseWord = fc.stringMatching(/^[a-z][a-z0-9]{0,7}$/)
 const capitalizedWord = fc.stringMatching(/^[A-Z][a-z0-9]{0,7}$/)
@@ -33,5 +33,15 @@ describe('codesNamed', () => {
 
     it('given literal names, then the compiler knows each code as a literal', () => {
         expectTypeOf(codesNamed('resetCodeExpired').resetCodeExpired.code).toEqualTypeOf<'reset-code-expired'>()
+    })
+})
+
+describe('kebabCaseNamed', () => {
+    it('given some names, when a catalog is built from them, then each name holds itself in kebab-case', () => {
+        expect(kebabCaseNamed('required', 'usernameTooShort')).toEqual({ required: 'required', usernameTooShort: 'username-too-short' })
+    })
+
+    it('given literal names, then the compiler knows each value as a literal', () => {
+        expectTypeOf(kebabCaseNamed('usernameTooShort').usernameTooShort).toEqualTypeOf<'username-too-short'>()
     })
 })

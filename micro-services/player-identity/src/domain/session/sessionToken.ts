@@ -1,4 +1,5 @@
 import type { Branded } from '../shared/branded.ts'
+import { type InternalFailure, internalFailures } from '../shared/failures.ts'
 import { fail, type Result, succeed } from '../shared/result.ts'
 import { RANDOM_TOKEN_SHAPE } from '../shared/textShapes.ts'
 
@@ -8,12 +9,11 @@ export type SessionToken = Branded<string, 'SessionToken'>
 export type SessionTokenHash = Branded<string, 'SessionTokenHash'>
 
 /** Not a code of the contract: a cookie that is not a token is answered as no session at all. */
-export const malformedSessionToken = 'malformed-session-token'
-export type MalformedSessionToken = typeof malformedSessionToken
+export type MalformedSessionToken = InternalFailure<'malformedSessionToken'>
 
 /** Checks the shape before any hash or query: a cookie of any other form never reaches the database. */
 export function readSessionToken(rawToken: string): Result<SessionToken, MalformedSessionToken> {
-    if (!RANDOM_TOKEN_SHAPE.test(rawToken)) return fail(malformedSessionToken)
+    if (!RANDOM_TOKEN_SHAPE.test(rawToken)) return fail(internalFailures.malformedSessionToken)
     return succeed(rawToken as SessionToken)
 }
 

@@ -1,3 +1,4 @@
+import { internalFailures } from '../../domain/shared/failures.ts'
 import { fail } from '../../domain/shared/result.ts'
 import type { CancelGoogleProfile, CompleteGoogleProfile, FetchPendingGoogleProfile } from '../ports/inbound/googleProfileUseCases.ts'
 
@@ -6,4 +7,4 @@ export const fetchPendingGoogleProfile: FetchPendingGoogleProfile = async () => 
 
 export const cancelGoogleProfile: CancelGoogleProfile = async () => {}
 
-export const completeGoogleProfile: CompleteGoogleProfile = async () => fail('no-pending-google-profile')
+export const completeGoogleProfile: CompleteGoogleProfile = async () => fail(internalFailures.noPendingGoogleProfile)

@@ -6,6 +6,7 @@ import { createNewPassword } from '../../../../domain/account/newPassword.ts'
 import { createTypedPassword } from '../../../../domain/account/typedPassword.ts'
 import { createUsername } from '../../../../domain/account/username.ts'
 import { secondsToWait } from '../../../../domain/attempt-limits/attemptWindow.ts'
+import { failures } from '../../../../domain/shared/failures.ts'
 import type { Result } from '../../../../domain/shared/result.ts'
 import { sendProblem } from '../problems/sendProblem.ts'
 import { clearSessionCookie, sessionTokenOf, setSessionCookie } from '../session/sessionCookie.ts'
@@ -52,7 +53,7 @@ export function createAccountRoutes({ register, logIn, fetchCurrentPlayer, logOu
             setSessionCookie(response, outcome.value.sessionToken)
             return response.json(outcome.value.player)
         }
-        if (outcome.failure.code === 'too-many-attempts') {
+        if (outcome.failure.code === failures.tooManyAttempts.code) {
             response.set('Retry-After', String(secondsToWait(outcome.failure.retryAllowedAt, clock.now())))
         }
         sendProblem(response, outcome.failure.code)
