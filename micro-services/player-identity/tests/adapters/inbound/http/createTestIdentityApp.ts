@@ -9,6 +9,7 @@ import type { AttemptRule } from '../../../../src/domain/attempt-limits/attemptW
 import { durationOfMinutes } from '../../../../src/domain/shared/time.ts'
 import { createAccountTestBed } from '../../../support/accountTestBed.ts'
 import { IDENTITY_API, SESSION_COOKIE_NAME } from '../../../support/contractValues.ts'
+import { createPasswordResetTestBed } from '../../../support/passwordResetTestBed.ts'
 import { DATABASE_PASSWORD, TEST_PUBLIC_ORIGIN } from '../../../support/testIdentities.ts'
 
 /** Where the probe routes answer: they are not in the contract, so the validator leaves them alone. */
@@ -64,13 +65,19 @@ export function createTestIdentityApp(identityRoutes: Router = createProbeRoutes
     return { app, logLines }
 }
 
-/** The real routes on the use cases of the test bed: in-memory repositories and fake ports, kept at hand to set up and to look into. */
-export function createIdentityRoutesOnTestBed(testBed = createAccountTestBed()) {
+/**
+ * The real routes on the use cases of the test beds: in-memory repositories and fake ports, kept at hand to set up and to look into.
+ * The reset test bed shares the clock of the account one: the routes count every wait from one clock.
+ */
+export function createIdentityRoutesOnTestBed(testBed = createAccountTestBed(), resetTestBed = createPasswordResetTestBed({ clock: testBed.clock })) {
     return createIdentityRoutes({
         register: testBed.register,
         logIn: testBed.logIn,
         fetchCurrentPlayer: testBed.fetchCurrentPlayer,
         logOut: testBed.logOut,
+        requestResetCode: resetTestBed.requestResetCode,
+        confirmResetCode: resetTestBed.confirmResetCode,
+        setNewPassword: resetTestBed.setNewPassword,
         clock: testBed.clock,
         fetchPendingGoogleProfile,
         cancelGoogleProfile,

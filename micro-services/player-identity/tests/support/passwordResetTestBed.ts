@@ -7,20 +7,21 @@ import { START } from './accountTestBed.ts'
 import { CountingSecretGenerator, FakeClock, FakePasswordHasher, FakeResetCodeSigner, fakeResetTokenHasher, RecordingMailer } from './fakeTechnicalPorts.ts'
 import { InMemoryAccountRepository, InMemoryAttemptWindowRepository, InMemoryPasswordResetRepository, InMemorySessionRepository } from './inMemoryRepositories.ts'
 
-type TestBedChoices = Readonly<{ mailer?: Mailer; eventPublisher?: (sessions: InMemorySessionRepository) => DomainEventPublisher }>
+/** `clock` lets another test bed share the same time, as the routes do. */
+type TestBedChoices = Readonly<{ mailer?: Mailer; eventPublisher?: (sessions: InMemorySessionRepository) => DomainEventPublisher; clock?: FakeClock }>
 
 /** The real publisher with the real handler: setting a new password must end the sessions, as in the service. */
 const publisherEndingSessions = (sessions: InMemorySessionRepository) => createInProcessEventPublisher({ 'password-changed': [createEndSessionsWhenPasswordChanged({ sessions })] })
 
 /** The three use cases of the reset on in-memory repositories and fake ports, kept at hand to set up and to look into. */
-export function createPasswordResetTestBed({ mailer = new RecordingMailer(), eventPublisher = publisherEndingSessions }: TestBedChoices = {}) {
+export function createPasswordResetTestBed({ mailer = new RecordingMailer(), eventPublisher = publisherEndingSessions, clock = new FakeClock(START) }: TestBedChoices = {}) {
     const sessions = new InMemorySessionRepository()
     const ports = {
         accounts: new InMemoryAccountRepository(),
         sessions,
         passwordResets: new InMemoryPasswordResetRepository(),
         attemptWindows: new InMemoryAttemptWindowRepository(),
-        clock: new FakeClock(START),
+        clock,
         secretGenerator: new CountingSecretGenerator(),
         resetTokenHasher: fakeResetTokenHasher,
         resetCodeSigner: new FakeResetCodeSigner(),

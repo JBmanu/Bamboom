@@ -9,7 +9,11 @@ const WRONG_ORIGIN = 'PUBLIC_ORIGIN must be an origin, such as https://localhost
 const WRONG_DATABASE_URI = 'MONGODB_URI must be a mongodb:// or mongodb+srv:// address'
 const RESET_CODE_SECRET = 'a-secret-of-the-tests-at-least-32-characters'
 const WRONG_RESET_CODE_SECRET = 'RESET_CODE_SECRET must be at least 32 characters long'
-const REQUIRED_VARIABLES = { PUBLIC_ORIGIN: 'https://localhost:5173', MONGODB_URI: DATABASE_URI_WITH_PASSWORD, RESET_CODE_SECRET }
+const SMTP_URL = 'smtp://127.0.0.1:1025'
+const MAIL_FROM = 'Bamboom <no-reply@bamboom.test>'
+const WRONG_SMTP_URL = 'SMTP_URL must be an smtp:// or smtps:// address, such as smtp://127.0.0.1:1025'
+const WRONG_MAIL_FROM = 'MAIL_FROM must be the sender of the mails, such as Bamboom <no-reply@bamboom.example>'
+const REQUIRED_VARIABLES = { PUBLIC_ORIGIN: 'https://localhost:5173', MONGODB_URI: DATABASE_URI_WITH_PASSWORD, RESET_CODE_SECRET, SMTP_URL, MAIL_FROM }
 
 describe('readConfiguration', () => {
     it('given only the required variables, when they are read, then the others take their defaults', () => {
@@ -20,6 +24,7 @@ describe('readConfiguration', () => {
                 database: { uri: DATABASE_URI_WITH_PASSWORD, name: 'player-identity' },
                 logLevel: 'info',
                 resetCodeSecret: RESET_CODE_SECRET,
+                mail: { smtpUrl: SMTP_URL, from: MAIL_FROM },
             }),
         )
     })
@@ -34,6 +39,7 @@ describe('readConfiguration', () => {
                 database: { uri: DATABASE_URI_WITH_PASSWORD, name: 'another-database' },
                 logLevel: 'silent',
                 resetCodeSecret: RESET_CODE_SECRET,
+                mail: { smtpUrl: SMTP_URL, from: MAIL_FROM },
             }),
         )
     })
@@ -51,6 +57,11 @@ describe('readConfiguration', () => {
         ['MONGODB_URI', 'mongodb://', WRONG_DATABASE_URI],
         ['RESET_CODE_SECRET', undefined, WRONG_RESET_CODE_SECRET],
         ['RESET_CODE_SECRET', 'one-character-short-of-32-chars', WRONG_RESET_CODE_SECRET],
+        ['SMTP_URL', undefined, WRONG_SMTP_URL],
+        ['SMTP_URL', 'http://127.0.0.1:1025', WRONG_SMTP_URL],
+        ['SMTP_URL', '127.0.0.1:1025', WRONG_SMTP_URL],
+        ['MAIL_FROM', undefined, WRONG_MAIL_FROM],
+        ['MAIL_FROM', 'Bamboom', WRONG_MAIL_FROM],
         ['LOG_LEVEL', 'verbose', 'LOG_LEVEL must be one of fatal, error, warn, info, debug, trace, silent'],
     ])('given %s set to %s, when it is read, then the service is told what is wrong', (variable, value, message) => {
         expect(readConfiguration({ ...REQUIRED_VARIABLES, [variable]: value })).toEqual(fail([message]))
@@ -59,13 +70,27 @@ describe('readConfiguration', () => {
     it('given several wrong variables, when they are read, then all of them are reported at once', () => {
         const result = readConfiguration({ PORT: 'x', LOG_LEVEL: 'verbose' })
 
-        expect(result.ok ? [] : result.failure).toHaveLength(5)
+        expect(result.ok ? [] : result.failure).toHaveLength(7)
     })
 
     it('given a wrong database address with a password, when it is reported, then the password is not repeated', () => {
         const result = readConfiguration({ ...REQUIRED_VARIABLES, MONGODB_URI: `mysql://root:${DATABASE_PASSWORD}@db` })
 
         expect(JSON.stringify(result)).not.toContain(DATABASE_PASSWORD)
+    })
+
+    it('given an SMTP address with a password but a wrong scheme, when it is reported, then the password is not repeated', () => {
+        const result = readConfiguration({ ...REQUIRED_VARIABLES, SMTP_URL: `http://mailer:${DATABASE_PASSWORD}@smtp.example.net` })
+
+        expect(JSON.stringify(result)).not.toContain(DATABASE_PASSWORD)
+    })
+
+    it('given a secure SMTP address, when it is read, then it is accepted', () => {
+        const secureSmtpUrl = 'smtps://mailer:secret@smtp.example.net:465'
+
+        expect(readConfiguration({ ...REQUIRED_VARIABLES, SMTP_URL: secureSmtpUrl })).toEqual(
+            expect.objectContaining({ ok: true, value: expect.objectContaining({ mail: { smtpUrl: secureSmtpUrl, from: MAIL_FROM } }) }),
+        )
     })
 
     it('given a reset code secret too short, when it is reported, then the secret itself is not repeated', () => {

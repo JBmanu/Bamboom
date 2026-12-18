@@ -49,6 +49,13 @@ module.exports = {
             to: { path: '(^|/)node_modules/(mongodb|bson)/' },
         },
         {
+            name: 'mail-only-in-outbound-mail',
+            comment: 'Changing the way mails leave must touch only their adapter.',
+            severity: 'error',
+            from: { pathNot: '^src/adapters/outbound/mail/' },
+            to: { path: '(^|/)node_modules/(@types/)?nodemailer/' },
+        },
+        {
             name: 'configuration-only-in-composition-root',
             comment: 'Adapters receive their settings as values: only main.ts reads the configuration.',
             severity: 'error',

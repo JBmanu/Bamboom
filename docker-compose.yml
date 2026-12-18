@@ -64,9 +64,15 @@ services:
     environment:
       - PUBLIC_ORIGIN=https://localhost:8443
       - MONGODB_URI=mongodb://mongo:27017
+      # From the .env next to this file; without it the service stops at start and says so.
+      - RESET_CODE_SECRET=${PLAYER_IDENTITY_RESET_CODE_SECRET:-}
+      - SMTP_URL=smtp://mailpit:1025
+      - MAIL_FROM=Bamboom <no-reply@bamboom.test>
     depends_on:
       mongo:
         condition: service_healthy
+      mailpit:
+        condition: service_started
 
   lobby-match:
     build:
@@ -122,6 +128,15 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+
+  # Catches every mail while developing: nothing leaves the computer. Its inbox is at http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.34.0
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    networks:
+      - bamboom-network
 
 networks:
   bamboom-network:
