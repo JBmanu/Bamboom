@@ -103,7 +103,7 @@ function isBlockedByWrongCodes(reset: RequestedPasswordReset): boolean {
 }
 
 /** After the resend wait, or when the code expires if wrong codes blocked it: a code lasts longer than the wait. */
-function nextCodeRequestAllowedAt(previousReset: PasswordReset): Instant {
+export function nextCodeRequestAllowedAt(previousReset: PasswordReset): Instant {
     if (previousReset.phase === passwordResetPhases.requested && isBlockedByWrongCodes(previousReset)) return previousReset.codeExpiresAt
     return addDuration(previousReset.requestedAt, RESEND_WAIT)
 }

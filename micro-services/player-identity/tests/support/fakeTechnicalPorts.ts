@@ -1,3 +1,4 @@
+import type { Mailer, ResetCodeMail } from '../../src/application/ports/outbound/mailer.ts'
 import type {
     Clock,
     IdentifierGenerator,
@@ -118,3 +119,15 @@ export class FakeResetCodeSigner implements ResetCodeSigner {
         return codeHash === `signed(${code})`
     }
 }
+
+/** Keeps every mail instead of sending it: a test reads what would have left. */
+export class RecordingMailer implements Mailer {
+    readonly sentMails: ResetCodeMail[] = []
+
+    async sendResetCode(mail: ResetCodeMail): Promise<void> {
+        this.sentMails.push(mail)
+    }
+}
+
+/** A mail server that never answers: a use case that waited for it would never answer either. */
+export const neverAnsweringMailer: Mailer = { sendResetCode: () => new Promise<void>(() => {}) }
