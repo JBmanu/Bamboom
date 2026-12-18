@@ -2,7 +2,7 @@ import request from 'supertest'
 import { describe, expect, it } from 'vitest'
 import { IDENTITY_API, IDENTITY_PATHS, PROBLEM_CONTENT_TYPE, SESSION_COOKIE_NAME } from '../../../support/contractValues.ts'
 import { expectedProblem } from '../../../support/expectedProblems.ts'
-import { DATABASE_PASSWORD, OTHER_SITE_ORIGIN, TEST_PUBLIC_ORIGIN, VALID_REGISTRATION } from '../../../support/testIdentities.ts'
+import { ADA, DATABASE_PASSWORD, OTHER_SITE_ORIGIN, TEST_PUBLIC_ORIGIN } from '../../../support/testIdentities.ts'
 import { createTestIdentityApp, PROBE_PATH, SECRET_IN_AN_ERROR, SESSION_TOKEN_FROM_THE_SERVER } from './createTestIdentityApp.ts'
 
 describe('cross-site requests', () => {
@@ -175,15 +175,15 @@ describe('requests against the contract', () => {
     it('given spaces around the username and the email, when they arrive, then they are trimmed and the password keeps its own', async () => {
         const sevenCharactersWithinSpaces = ' 1234567 '
 
-        const response = await register({ username: `  ${VALID_REGISTRATION.username} `, email: ` ${VALID_REGISTRATION.email}  `, password: sevenCharactersWithinSpaces })
+        const response = await register({ username: `  ${ADA.username} `, email: ` ${ADA.email}  `, password: sevenCharactersWithinSpaces })
 
         expect(response.status).toBe(201)
-        expect(response.body).toEqual({ username: VALID_REGISTRATION.username, email: VALID_REGISTRATION.email })
+        expect(response.body).toEqual({ username: ADA.username, email: ADA.email })
     })
 
     it.each([
         ['a list', [{ username: 'ada' }]],
-        ['a field the operation does not know', { ...VALID_REGISTRATION, isAdmin: true }],
+        ['a field the operation does not know', { ...ADA, isAdmin: true }],
     ])('given a body with %s, when it arrives, then the answer is malformed-request', async (_shape, body) => {
         const response = await register(body)
 
@@ -202,7 +202,7 @@ describe('requests against the contract', () => {
     })
 
     it('given a query parameter the contract does not list, when it arrives, then it is ignored', async () => {
-        const response = await request(app).post(`${IDENTITY_PATHS.accounts}?source=link`).send(VALID_REGISTRATION)
+        const response = await request(app).post(`${IDENTITY_PATHS.accounts}?source=link`).send(ADA)
 
         expect(response.status).toBe(201)
     })

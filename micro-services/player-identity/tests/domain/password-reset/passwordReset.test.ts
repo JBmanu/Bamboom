@@ -13,10 +13,11 @@ import { resetCodeHashFrom } from '../../../src/domain/password-reset/resetCode.
 import { resetTokenHashFrom } from '../../../src/domain/password-reset/resetToken.ts'
 import { fail, succeed } from '../../../src/domain/shared/errors/result.ts'
 import { instantAt } from '../../../src/domain/shared/time.ts'
+import { ADA } from '../../support/testIdentities.ts'
 import { HOUR, MINUTE, SECOND } from '../../support/timeUnits.ts'
 import { validEmail } from '../../support/validValues.ts'
 
-const ADA_EMAIL = validEmail('ada@example.com')
+const ADA_EMAIL = validEmail(ADA.email)
 const ADA_ACCOUNT = accountIdFrom('account-ada')
 const TOKEN_HASH = resetTokenHashFrom('hash-of-the-reset-token')
 const CODE_HASH = resetCodeHashFrom('signature-of-the-code')

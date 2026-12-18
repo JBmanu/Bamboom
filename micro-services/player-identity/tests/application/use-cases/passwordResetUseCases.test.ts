@@ -4,11 +4,12 @@ import { durationOfMinutes, instantAt } from '../../../src/domain/shared/time.ts
 import { START, storeAdasAccount } from '../../support/accountTestBed.ts'
 import { fakeResetCode, fakeResetToken, neverAnsweringMailer, RecordingMailer } from '../../support/fakeTechnicalPorts.ts'
 import { createPasswordResetTestBed, type PasswordResetTestBed } from '../../support/passwordResetTestBed.ts'
+import { ADA } from '../../support/testIdentities.ts'
 import { sessionOf } from '../../support/testRecords.ts'
 import { HOUR, MINUTE, SECOND } from '../../support/timeUnits.ts'
 import { validEmail, validNewPassword } from '../../support/validValues.ts'
 
-const ADA_EMAIL = validEmail('ada@example.com')
+const ADA_EMAIL = validEmail(ADA.email)
 const NOBODYS_EMAIL = validEmail('nobody@example.com')
 
 /** Ada asks for a code, then confirms it: the first code the fake generator gives is `000001`, with the token `reset…01`. */
@@ -27,7 +28,7 @@ describe('requestResetCode', () => {
         const outcome = await testBed.requestResetCode({ email: ADA_EMAIL, language: 'it' })
 
         expect(outcome).toEqual({ ok: true, value: { resetToken: fakeResetToken(1), resendAllowedAt: START + 60 * SECOND } })
-        expect(mailer.sentMails).toEqual([{ to: 'ada@example.com', code: fakeResetCode(1), language: 'it' }])
+        expect(mailer.sentMails).toEqual([{ to: ADA.email, code: fakeResetCode(1), language: 'it' }])
         expect(await testBed.passwordResets.findPasswordResetByTokenHash(testBed.resetTokenHasher.hashResetToken(fakeResetToken(1)))).toEqual(
             expect.objectContaining({ phase: 'requested', accountId: 'account-of-ada', codeHash: `signed(${fakeResetCode(1)})` }),
         )
@@ -171,7 +172,7 @@ describe('setNewPassword', () => {
         await confirmAdasReset(testBed)
         await testBed.sessions.saveSession(sessionOf('ada'))
         await testBed.sessions.saveSession(sessionOf('grace'))
-        await testBed.attemptWindows.countAttempt('log-in-by-email:ada@example.com', instantAt(START), { limit: 10, windowLength: durationOfMinutes(15) })
+        await testBed.attemptWindows.countAttempt(`log-in-by-email:${ADA.email}`, instantAt(START), { limit: 10, windowLength: durationOfMinutes(15) })
 
         const outcome = await testBed.setNewPassword({ resetToken: fakeResetToken(1), password: validNewPassword('a brand new password') })
 
@@ -180,7 +181,7 @@ describe('setNewPassword', () => {
         expect(await testBed.sessions.findSessionByTokenHash(sessionTokenHashFrom('hash-of-ada-laptop'))).toBeUndefined()
         expect(await testBed.sessions.findSessionByTokenHash(sessionTokenHashFrom('hash-of-grace-laptop'))).toBeDefined()
         expect(await testBed.passwordResets.findPasswordResetByEmail(ADA_EMAIL)).toBeUndefined()
-        expect(await testBed.attemptWindows.findAttemptWindow('log-in-by-email:ada@example.com')).toBeUndefined()
+        expect(await testBed.attemptWindows.findAttemptWindow(`log-in-by-email:${ADA.email}`)).toBeUndefined()
     })
 
     it('given a confirmed reset, when a common password is chosen, then it is refused and nothing changes', async () => {
@@ -190,7 +191,7 @@ describe('setNewPassword', () => {
         const outcome = await testBed.setNewPassword({ resetToken: fakeResetToken(1), password: validNewPassword('password123') })
 
         expect(outcome).toEqual({ ok: false, failure: { code: 'password-too-common' } })
-        expect((await testBed.accounts.findAccountByEmail(ADA_EMAIL))?.passwordHash).toBe('hashed(correct horse)')
+        expect((await testBed.accounts.findAccountByEmail(ADA_EMAIL))?.passwordHash).toBe(`hashed(${ADA.password})`)
         expect(await testBed.passwordResets.findPasswordResetByEmail(ADA_EMAIL)).toEqual(expect.objectContaining({ phase: 'confirmed' }))
     })
 

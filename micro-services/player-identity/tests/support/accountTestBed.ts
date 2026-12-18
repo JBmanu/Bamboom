@@ -6,6 +6,7 @@ import type { AccountRepository } from '../../src/domain/account/accountReposito
 import { instantAt } from '../../src/domain/shared/time.ts'
 import { CountingIdentifierGenerator, CountingSecretGenerator, FakeClock, FakePasswordHasher, fakeSessionTokenHasher } from './fakeTechnicalPorts.ts'
 import { InMemoryAccountRepository, InMemoryAttemptWindowRepository, InMemorySessionRepository } from './inMemoryRepositories.ts'
+import { ADA } from './testIdentities.ts'
 import { accountOf } from './testRecords.ts'
 import { validUsername } from './validValues.ts'
 
@@ -34,9 +35,9 @@ export function createAccountTestBed() {
     }
 }
 
-/** Ada's account, stored directly: the tests of logging in do not depend on registering. Her password is `correct horse`. */
+/** Ada's account, stored directly: the tests of logging in do not depend on registering. She logs in with `ADA.password`. */
 export async function storeAdasAccount(testBed: Readonly<{ accounts: AccountRepository }>) {
-    const account = accountOf('ada', { username: validUsername('Ada_99'), passwordHash: passwordHashFrom('hashed(correct horse)'), registeredAt: instantAt(START) })
+    const account = accountOf('ada', { username: validUsername(ADA.username), passwordHash: passwordHashFrom(`hashed(${ADA.password})`), registeredAt: instantAt(START) })
     await testBed.accounts.saveNewAccount(account)
     return account
 }

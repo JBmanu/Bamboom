@@ -27,6 +27,7 @@ import {
     describeSessionRepositoryContract,
 } from '../../../support/repositoryContracts.ts'
 import { MONGOD_DOWNLOAD_TIMEOUT, startTestDatabase } from '../../../support/testDatabase.ts'
+import { ADA } from '../../../support/testIdentities.ts'
 import { accountOf } from '../../../support/testRecords.ts'
 import { validEmail, validUsername } from '../../../support/validValues.ts'
 
@@ -111,14 +112,14 @@ describe('the collections of the service in MongoDB', () => {
 
     it('given a saved account, then its document keeps the nickname as typed, its key in lower case and real dates', async () => {
         const database = await prepareEmptyDatabase()
-        const account = accountOf('ada', { username: validUsername('Ada_99') })
+        const account = accountOf('ada', { username: validUsername(ADA.username) })
 
         await new MongoAccountRepository(database).saveNewAccount(account)
 
         expect(await database.collection<AccountDocument>(ACCOUNTS).findOne({ _id: 'account-of-ada' })).toEqual({
             _id: 'account-of-ada',
-            email: 'ada@example.com',
-            username: 'Ada_99',
+            email: ADA.email,
+            username: ADA.username,
             usernameKey: 'ada_99',
             passwordHash: 'hash-of-ada',
             registeredAt: new Date(1_000),

@@ -8,6 +8,7 @@ import { resetTokenHashFrom } from '../../src/domain/password-reset/resetToken.t
 import type { SessionRepository } from '../../src/domain/session/sessionRepository.ts'
 import { sessionTokenHashFrom } from '../../src/domain/session/sessionToken.ts'
 import { durationOfMinutes, instantAt } from '../../src/domain/shared/time.ts'
+import { ADA } from './testIdentities.ts'
 import { accountOf, passwordResetOf, sessionOf } from './testRecords.ts'
 import { MINUTE } from './timeUnits.ts'
 import { validEmail, validUsername } from './validValues.ts'
@@ -36,7 +37,7 @@ export function describeAccountRepositoryContract(adapterName: string, createRep
             const ada = accountOf('ada')
             await repository.saveNewAccount(ada)
 
-            const sameEmail = await repository.saveNewAccount(accountOf('grace', { email: validEmail('ada@example.com') }))
+            const sameEmail = await repository.saveNewAccount(accountOf('grace', { email: validEmail(ADA.email) }))
 
             expect(sameEmail).toEqual({ ok: false, failure: { code: 'email-already-registered' } })
             expect(await repository.findAccountByEmail(ada.email)).toEqual(ada)

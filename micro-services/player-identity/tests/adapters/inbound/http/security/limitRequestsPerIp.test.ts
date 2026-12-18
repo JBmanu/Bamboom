@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest'
 import { durationOfMinutes } from '../../../../../src/domain/shared/time.ts'
 import { type ContractNode, contractDocument as contract } from '../../../../support/contractValues.ts'
 import { expectedProblem } from '../../../../support/expectedProblems.ts'
+import { ADA } from '../../../../support/testIdentities.ts'
+import { MINUTE, SECOND } from '../../../../support/timeUnits.ts'
 import { createTestIdentityApp, PROBE_PATH } from '../createTestIdentityApp.ts'
 
 const TWO_REQUESTS_EVERY_FIFTEEN_MINUTES = { limit: 2, windowLength: durationOfMinutes(15) }
-const FIFTEEN_MINUTES_IN_SECONDS = 900
+const FIFTEEN_MINUTES_IN_SECONDS = (15 * MINUTE) / SECOND
 
 function createAppWithTwoRequestsPerIp() {
     return createTestIdentityApp(undefined, TWO_REQUESTS_EVERY_FIFTEEN_MINUTES).app
@@ -30,7 +32,7 @@ describe('the requests of one ip', () => {
         await request(app).get(PROBE_PATH)
         await request(app).delete(PROBE_PATH)
 
-        const response = await request(app).post(PROBE_PATH).send({ email: 'ada@example.com' })
+        const response = await request(app).post(PROBE_PATH).send({ email: ADA.email })
 
         expect(response.status).toBe(429)
     })

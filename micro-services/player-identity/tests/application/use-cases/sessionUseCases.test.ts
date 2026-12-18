@@ -5,6 +5,7 @@ import type { SessionToken } from '../../../src/domain/session/sessionToken.ts'
 import { instantAt } from '../../../src/domain/shared/time.ts'
 import { createAccountTestBed, START, storeAdasAccount } from '../../support/accountTestBed.ts'
 import { fakeSessionToken } from '../../support/fakeTechnicalPorts.ts'
+import { ADA_AS_PLAYER } from '../../support/testIdentities.ts'
 import { DAY } from '../../support/timeUnits.ts'
 
 const adasToken = fakeSessionToken(1)
@@ -36,7 +37,7 @@ describe('fetchCurrentPlayer', () => {
     it('given the token of an open session, when the player is fetched, then it is the owner of the session', async () => {
         const testBed = await signInAda()
 
-        expect(await testBed.fetchCurrentPlayer(adasToken)).toEqual({ username: 'Ada_99', email: 'ada@example.com' })
+        expect(await testBed.fetchCurrentPlayer(adasToken)).toEqual(ADA_AS_PLAYER)
     })
 
     it('given a token no session has, when the player is fetched, then nobody is signed in', async () => {
