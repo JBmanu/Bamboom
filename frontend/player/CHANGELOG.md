@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.0](https://github.com/JBmanu/Bamboom/compare/player-frontend-v0.19.0...player-frontend-v0.20.0) (2026-12-20)
+
+
+### Features
+
+* **player-identity:** reset the password with a mailed code ([#218](https://github.com/JBmanu/Bamboom/issues/218)) ([025ba77](https://github.com/JBmanu/Bamboom/commit/025ba772134aea75861863d31030d716baee97f1))
+
 ## [0.19.0](https://github.com/JBmanu/Bamboom/compare/player-frontend-v0.18.0...player-frontend-v0.19.0) (2026-12-15)
 
 
