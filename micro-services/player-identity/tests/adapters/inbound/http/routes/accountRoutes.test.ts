@@ -6,12 +6,13 @@ import { createAccountTestBed, START, storeAdasAccount } from '../../../../suppo
 import { IDENTITY_PATHS, SESSION_COOKIE_NAME } from '../../../../support/contractValues.ts'
 import { expectedProblem } from '../../../../support/expectedProblems.ts'
 import { fakeSessionToken } from '../../../../support/fakeTechnicalPorts.ts'
+import { ADA, ADA_AS_PLAYER, GRACE } from '../../../../support/testIdentities.ts'
+import { DAY, MINUTE, SECOND } from '../../../../support/timeUnits.ts'
 import { createIdentityRoutesOnTestBed, createTestIdentityApp } from '../createTestIdentityApp.ts'
 
-const SEVEN_DAYS_IN_SECONDS = 7 * 24 * 60 * 60
-const FIFTEEN_MINUTES_IN_SECONDS = 15 * 60
-const adaRegistration = { username: 'Ada_99', email: 'ada@example.com', password: 'correct horse' }
-const adaCredentials = { email: 'ada@example.com', password: 'correct horse' }
+const SEVEN_DAYS_IN_SECONDS = (7 * DAY) / SECOND
+const FIFTEEN_MINUTES_IN_SECONDS = (15 * MINUTE) / SECOND
+const adaCredentials = { email: ADA.email, password: ADA.password }
 const adasToken = fakeSessionToken(1)
 
 /** The real routes and use cases on in-memory repositories, behind the real app, which checks every answer against the contract. */
@@ -39,10 +40,10 @@ describe('POST /accounts', () => {
     it('given a valid registration, when it is sent, then the answer is 201 with the player and a seven-day session cookie', async () => {
         const { app } = createAccountApp()
 
-        const response = await request(app).post(IDENTITY_PATHS.accounts).send(adaRegistration)
+        const response = await request(app).post(IDENTITY_PATHS.accounts).send(ADA)
 
         expect(response.status).toBe(201)
-        expect(response.body).toEqual({ username: 'Ada_99', email: 'ada@example.com' })
+        expect(response.body).toEqual(ADA_AS_PLAYER)
         const cookie = sessionCookieOf(response)
         expect(cookie).toMatch(new RegExp(`^${SESSION_COOKIE_NAME}=${fakeSessionToken(1)};`))
         expect(cookie).toContain(`Max-Age=${SEVEN_DAYS_IN_SECONDS}`)
@@ -54,22 +55,22 @@ describe('POST /accounts', () => {
 
         const response = await request(app)
             .post(IDENTITY_PATHS.accounts)
-            .send({ ...adaRegistration, email: '  Ada@Example.com ' })
+            .send({ ...ADA, email: '  Ada@Example.com ' })
 
-        expect(response.body.email).toBe('ada@example.com')
+        expect(response.body.email).toBe(ADA.email)
     })
 
     it.each([
         ['an email already registered', { username: 'someone_else' }, 409, 'email-already-registered'],
-        ['a nickname already taken', { email: 'grace@example.com' }, 409, 'username-already-taken'],
-        ['a password built on the nickname', { email: 'grace@example.com', username: 'grace', password: 'grace and ada' }, 422, 'password-too-common'],
+        ['a nickname already taken', { email: GRACE.email }, 409, 'username-already-taken'],
+        ['a password built on the nickname', { email: GRACE.email, username: 'grace', password: 'grace and ada' }, 422, 'password-too-common'],
     ] as const)('given %s, when it is sent, then the answer is %i with its code and no cookie', async (_case, change, status, code) => {
         const { app, testBed } = createAccountApp()
         await storeAdasAccount(testBed)
 
         const response = await request(app)
             .post(IDENTITY_PATHS.accounts)
-            .send({ ...adaRegistration, ...change })
+            .send({ ...ADA, ...change })
 
         expect(response.status).toBe(status)
         expect(response.body).toEqual(expectedProblem(code))
@@ -85,7 +86,7 @@ describe('POST /session', () => {
         const response = await request(app).post(IDENTITY_PATHS.session).send(adaCredentials)
 
         expect(response.status).toBe(200)
-        expect(response.body).toEqual({ username: 'Ada_99', email: 'ada@example.com' })
+        expect(response.body).toEqual(ADA_AS_PLAYER)
         expect(sessionCookieOf(response)).toMatch(new RegExp(`^${SESSION_COOKIE_NAME}=${fakeSessionToken(1)};`))
     })
 
@@ -128,7 +129,7 @@ describe('GET /session', () => {
         const response = await request(app).get(IDENTITY_PATHS.session).set('Cookie', `${SESSION_COOKIE_NAME}=${adasToken}`)
 
         expect(response.status).toBe(200)
-        expect(response.body).toEqual({ player: { username: 'Ada_99', email: 'ada@example.com' } })
+        expect(response.body).toEqual({ player: ADA_AS_PLAYER })
     })
 
     it.each([
@@ -160,12 +161,12 @@ describe('GET /session', () => {
 
     it('given a cookie set by a registration, when it is sent back, then the new player is signed in', async () => {
         const { app } = createAccountApp()
-        const registration = await request(app).post(IDENTITY_PATHS.accounts).send(adaRegistration)
+        const registration = await request(app).post(IDENTITY_PATHS.accounts).send(ADA)
         const cookie = sessionCookieOf(registration)?.split(';')[0] ?? ''
 
         const response = await request(app).get(IDENTITY_PATHS.session).set('Cookie', cookie)
 
-        expect(response.body).toEqual({ player: { username: 'Ada_99', email: 'ada@example.com' } })
+        expect(response.body).toEqual({ player: ADA_AS_PLAYER })
     })
 
     it('given the database fails, when it is asked who is signed in, then the answer is 500 server-failure and the error is logged', async () => {

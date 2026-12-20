@@ -209,7 +209,7 @@ export interface components {
         ResetCode: string;
     };
     responses: {
-        /** @description The email is blocked for a while. */
+        /** @description The email, or the client, is blocked for a while. */
         TooManyAttempts: {
             headers: {
                 "Retry-After": components["headers"]["RetryAfter"];
@@ -307,7 +307,7 @@ export interface components {
     parameters: never;
     requestBodies: never;
     headers: {
-        /** @description Whole seconds to wait before the same email may try again. */
+        /** @description Whole seconds to wait before trying again. */
         RetryAfter: number;
         /** @description Sets or clears `__Host-session` (`HttpOnly`, `Secure`, `SameSite=Strict`, path `/`). */
         SessionCookie: string;
@@ -338,6 +338,7 @@ export interface operations {
                     };
                 };
             };
+            429: components["responses"]["TooManyAttempts"];
             500: components["responses"]["ServerFailure"];
         };
     };
@@ -405,6 +406,7 @@ export interface operations {
                 content?: never;
             };
             403: components["responses"]["CrossSiteRequest"];
+            429: components["responses"]["TooManyAttempts"];
             500: components["responses"]["ServerFailure"];
         };
     };
@@ -599,6 +601,7 @@ export interface operations {
             413: components["responses"]["RequestTooLarge"];
             415: components["responses"]["UnsupportedMediaType"];
             422: components["responses"]["PasswordTooCommon"];
+            429: components["responses"]["TooManyAttempts"];
             500: components["responses"]["ServerFailure"];
         };
     };
@@ -622,6 +625,7 @@ export interface operations {
                     };
                 };
             };
+            429: components["responses"]["TooManyAttempts"];
             500: components["responses"]["ServerFailure"];
         };
     };
@@ -642,6 +646,7 @@ export interface operations {
                 content?: never;
             };
             403: components["responses"]["CrossSiteRequest"];
+            429: components["responses"]["TooManyAttempts"];
             500: components["responses"]["ServerFailure"];
         };
     };
@@ -687,6 +692,7 @@ export interface operations {
             };
             413: components["responses"]["RequestTooLarge"];
             415: components["responses"]["UnsupportedMediaType"];
+            429: components["responses"]["TooManyAttempts"];
             500: components["responses"]["ServerFailure"];
         };
     };

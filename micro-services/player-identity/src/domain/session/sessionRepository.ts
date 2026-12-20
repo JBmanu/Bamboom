@@ -1,3 +1,4 @@
+import type { AccountId } from '../account/account.ts'
 import type { Session } from './session.ts'
 import type { SessionTokenHash } from './sessionToken.ts'
 
@@ -7,4 +8,6 @@ export type SessionRepository = Readonly<{
     /** May give a session that has just expired: the store deletes it up to a minute late, so the caller checks `expiresAt`. */
     findSessionByTokenHash: (tokenHash: SessionTokenHash) => Promise<Session | undefined>
     deleteSession: (tokenHash: SessionTokenHash) => Promise<void>
+    /** Ends every session of an account, on every device: after a new password, none opened before may stay. */
+    deleteSessionsOfAccount: (accountId: AccountId) => Promise<void>
 }>

@@ -1,16 +1,24 @@
 import { pino } from 'pino'
 import { createIdentityApp } from './adapters/inbound/http/createIdentityApp.ts'
 import { createIdentityRoutes } from './adapters/inbound/http/routes/createIdentityRoutes.ts'
+import { REQUESTS_PER_IP } from './adapters/inbound/http/security/limitRequestsPerIp.ts'
 import { argon2PasswordHasher, createDecoyPasswordHash } from './adapters/outbound/crypto/argon2PasswordHasher.ts'
+import { createHmacResetCodeSigner } from './adapters/outbound/crypto/hmacResetCodeSigner.ts'
+import { sha256ResetTokenHasher } from './adapters/outbound/crypto/sha256ResetTokenHasher.ts'
 import { sha256SessionTokenHasher } from './adapters/outbound/crypto/sha256SessionTokenHasher.ts'
+import { createInProcessEventPublisher } from './adapters/outbound/in-process-events/inProcessEventPublisher.ts'
+import { createSmtpMailer } from './adapters/outbound/mail/nodemailerMailer.ts'
 import { connectToDatabase } from './adapters/outbound/mongodb/connectToDatabase.ts'
 import { prepareIdentityCollections } from './adapters/outbound/mongodb/identityCollections.ts'
 import { MongoAccountRepository } from './adapters/outbound/mongodb/mongoAccountRepository.ts'
 import { MongoAttemptWindowRepository } from './adapters/outbound/mongodb/mongoAttemptWindowRepository.ts'
+import { MongoPasswordResetRepository } from './adapters/outbound/mongodb/mongoPasswordResetRepository.ts'
 import { MongoSessionRepository } from './adapters/outbound/mongodb/mongoSessionRepository.ts'
 import { randomIdentifierGenerator, randomSecretGenerator, systemClock } from './adapters/outbound/system/systemAdapters.ts'
+import { createEndSessionsWhenPasswordChanged } from './application/event-handlers/endSessionsWhenPasswordChanged.ts'
 import { cancelGoogleProfile, completeGoogleProfile, fetchPendingGoogleProfile } from './application/use-cases/googleProfileUseCases.ts'
 import { createLogIn } from './application/use-cases/logIn.ts'
+import { createConfirmResetCode, createRequestResetCode, createSetNewPassword } from './application/use-cases/passwordResetUseCases.ts'
 import { createRegister } from './application/use-cases/register.ts'
 import { createFetchCurrentPlayer, createLogOut } from './application/use-cases/sessionUseCases.ts'
 import { readConfiguration } from './configuration/readConfiguration.ts'
@@ -23,7 +31,7 @@ async function startService() {
         process.exitCode = 1
         return
     }
-    const { port, publicOrigin, database: databaseSettings, logLevel } = configuration.value
+    const { port, publicOrigin, database: databaseSettings, logLevel, resetCodeSecret, mail } = configuration.value
     const logger = pino({ level: logLevel })
 
     const connection = await connectToDatabase(databaseSettings)
@@ -35,9 +43,11 @@ async function startService() {
 
     const { database } = connection.value
     await prepareIdentityCollections(database)
+    const sessions = new MongoSessionRepository(database)
     const ports = {
         accounts: new MongoAccountRepository(database),
-        sessions: new MongoSessionRepository(database),
+        sessions,
+        passwordResets: new MongoPasswordResetRepository(database),
         attemptWindows: new MongoAttemptWindowRepository(database),
         clock: systemClock,
         identifierGenerator: randomIdentifierGenerator,
@@ -45,6 +55,10 @@ async function startService() {
         passwordHasher: argon2PasswordHasher,
         sessionTokenHasher: sha256SessionTokenHasher,
         decoyPasswordHash: await createDecoyPasswordHash(),
+        resetTokenHasher: sha256ResetTokenHasher,
+        resetCodeSigner: createHmacResetCodeSigner(resetCodeSecret),
+        mailer: createSmtpMailer({ smtpUrl: mail.smtpUrl, from: mail.from, logger }),
+        eventPublisher: createInProcessEventPublisher({ 'password-changed': [createEndSessionsWhenPasswordChanged({ sessions })] }),
     }
 
     const identityRoutes = createIdentityRoutes({
@@ -52,12 +66,15 @@ async function startService() {
         logIn: createLogIn(ports),
         fetchCurrentPlayer: createFetchCurrentPlayer(ports),
         logOut: createLogOut(ports),
+        requestResetCode: createRequestResetCode(ports),
+        confirmResetCode: createConfirmResetCode(ports),
+        setNewPassword: createSetNewPassword(ports),
         clock: systemClock,
         fetchPendingGoogleProfile,
         cancelGoogleProfile,
         completeGoogleProfile,
     })
-    const app = createIdentityApp({ logger, publicOrigin, identityRoutes, checksResponsesAgainstContract: false })
+    const app = createIdentityApp({ logger, publicOrigin, identityRoutes, requestsPerIp: REQUESTS_PER_IP, checksResponsesAgainstContract: false })
     const server = app.listen(port, () => logger.info({ port }, 'player-identity is listening'))
 
     const stopService = () => {

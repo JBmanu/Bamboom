@@ -1,7 +1,7 @@
 import type { Branded } from '../shared/branded.ts'
-import { countCodePoints } from '../shared/countCodePoints.ts'
-import { fieldRules } from '../shared/fieldRules.ts'
-import { fail, type Result, succeed } from '../shared/result.ts'
+import { fail, type Result, succeed } from '../shared/errors/result.ts'
+import { countCodePoints } from '../shared/validation/countCodePoints.ts'
+import { fieldRules } from '../shared/validation/fieldRules.ts'
 import { fieldLimits } from './fieldLimits.ts'
 
 /** A nickname as the player chose it: letter case kept, surrounding spaces removed. */

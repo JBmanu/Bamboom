@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { createEmailAddress, type EmailAddress } from '../../../src/domain/account/emailAddress.ts'
-import { fail, succeed } from '../../../src/domain/shared/result.ts'
+import { fail, succeed } from '../../../src/domain/shared/errors/result.ts'
 
 /** An address of exactly `length` characters, the domain included. */
 const emailOfLength = (length: number) => `${'a'.repeat(length - '@example.com'.length)}@example.com`

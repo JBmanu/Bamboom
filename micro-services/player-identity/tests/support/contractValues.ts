@@ -12,9 +12,14 @@ export const IDENTITY_PATHS = {
     session: `${IDENTITY_API}/session`,
     pendingGoogleProfile: `${IDENTITY_API}/google/pending-profile`,
     pendingGoogleProfileCompletion: `${IDENTITY_API}/google/pending-profile/completion`,
+    resetCodeRequests: `${IDENTITY_API}/password-reset/code-requests`,
+    resetCodeConfirmations: `${IDENTITY_API}/password-reset/code-confirmations`,
+    newPassword: `${IDENTITY_API}/password-reset/password`,
 } as const
 
 export const SESSION_COOKIE_NAME = '__Host-session'
+export const PASSWORD_RESET_COOKIE_NAME = '__Secure-password-reset'
+export const PASSWORD_RESET_COOKIE_PATH = `${IDENTITY_API}/password-reset`
 export const PROBLEM_CONTENT_TYPE = 'application/problem+json; charset=utf-8'
 
 export type ContractNode = Record<string, unknown>

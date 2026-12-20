@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createTypedPassword } from '../../../src/domain/account/typedPassword.ts'
-import { fail, succeed } from '../../../src/domain/shared/result.ts'
+import { fail, succeed } from '../../../src/domain/shared/errors/result.ts'
 
 describe('TypedPassword', () => {
     it('given an empty password, when it is typed at the log-in, then it is required', () => {

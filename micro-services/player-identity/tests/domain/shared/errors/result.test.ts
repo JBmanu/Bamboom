@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import { fail, type Result, succeed } from '../../../src/domain/shared/result.ts'
+import { fail, type Result, succeed } from '../../../../src/domain/shared/errors/result.ts'
 
 describe('Result', () => {
     it('given a value, when the operation succeeds, then the result is ok and carries the value', () => {

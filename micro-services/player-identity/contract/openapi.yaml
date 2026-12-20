@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Player identity API
-  version: 0.3.0
+  version: 0.3.1
   description: |
     The HTTP contract of the player-identity service. The service owns it; the player frontend checks itself against it.
     Failures are told apart by their `code`, never by the HTTP status: several codes share a status.
@@ -14,6 +14,9 @@ info:
     Cross-site requests: on every method that changes data the service refuses, with `cross-site-request`, requests whose
     `Sec-Fetch-Site` is not `same-origin` or, without it, whose `Origin` is not its own. A request with neither header does
     not come from a browser and is accepted. Rejections made for security never carry a `detail`.
+
+    Requests: every operation answers `too-many-attempts`, with `Retry-After`, when one client sends too many requests in
+    a short time, whatever the operation.
 
     A body that is too large, not sent as JSON, not readable or not the object the operation expects (for example with a
     field it does not know) is refused with its own code, never with `invalid-input`.
@@ -38,6 +41,8 @@ paths:
                     oneOf:
                       - $ref: '#/components/schemas/Player'
                       - type: 'null'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
         '500':
           $ref: '#/components/responses/ServerFailure'
     post:
@@ -101,6 +106,8 @@ paths:
               $ref: '#/components/headers/SessionCookie'
         '403':
           $ref: '#/components/responses/CrossSiteRequest'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
         '500':
           $ref: '#/components/responses/ServerFailure'
   /accounts:
@@ -315,6 +322,8 @@ paths:
           $ref: '#/components/responses/UnsupportedMediaType'
         '422':
           $ref: '#/components/responses/PasswordTooCommon'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
         '500':
           $ref: '#/components/responses/ServerFailure'
   /google/pending-profile:
@@ -335,6 +344,8 @@ paths:
                     oneOf:
                       - $ref: '#/components/schemas/PendingGoogleProfile'
                       - type: 'null'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
         '500':
           $ref: '#/components/responses/ServerFailure'
     delete:
@@ -345,6 +356,8 @@ paths:
           description: Nothing is pending any more.
         '403':
           $ref: '#/components/responses/CrossSiteRequest'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
         '500':
           $ref: '#/components/responses/ServerFailure'
   /google/pending-profile/completion:
@@ -394,6 +407,8 @@ paths:
           $ref: '#/components/responses/RequestTooLarge'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
         '500':
           $ref: '#/components/responses/ServerFailure'
 components:
@@ -420,7 +435,7 @@ components:
         - const: google-sign-in-cancelled
           description: The person left Google without granting access.
         - const: too-many-attempts
-          description: Too many attempts for this email. The response carries Retry-After.
+          description: Too many attempts for this email, or too many requests from this client. The response carries Retry-After.
         - const: invalid-input
           description: The request breaks the rules of one or more fields. The response lists them in `fields`.
         - const: session-expired
@@ -564,7 +579,7 @@ components:
       pattern: '^[0-9]+$'
   headers:
     RetryAfter:
-      description: Whole seconds to wait before the same email may try again.
+      description: Whole seconds to wait before trying again.
       required: true
       schema:
         type: integer
@@ -579,7 +594,7 @@ components:
         type: string
   responses:
     TooManyAttempts:
-      description: The email is blocked for a while.
+      description: The email, or the client, is blocked for a while.
       headers:
         Retry-After:
           $ref: '#/components/headers/RetryAfter'

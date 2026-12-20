@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createNewPassword } from '../../../src/domain/account/newPassword.ts'
-import { fail, succeed } from '../../../src/domain/shared/result.ts'
+import { fail, succeed } from '../../../src/domain/shared/errors/result.ts'
 
 describe('NewPassword', () => {
     it.each(['a'.repeat(8), 'a'.repeat(128)])('given %j, at a length limit, when it is chosen, then it is accepted', (passwordAtALimit) => {

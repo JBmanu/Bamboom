@@ -9,6 +9,8 @@ export type IdentityConnection = {
     readonly apiBaseUrl: string
     readonly timeoutMs: number
     readonly now: () => number
+    /** The language the person reads the app in, such as `it`, asked at each request: the service writes its mails in it. Empty if unknown. */
+    readonly currentLanguage: () => string
 }
 
 /** One call to a route of the contract. A body, when present, travels as JSON. */
@@ -34,6 +36,16 @@ const describeUnansweredRequest = (cause: unknown): ConnectionFailure => (isTime
 const describeBodyOutsideContract = (status: number): ConnectionFailure =>
     status >= FIRST_SERVER_ERROR_STATUS ? failures.serverFailure : failures.unexpectedResponse
 
+/** JSON both ways, in the language of the app; without one, the browser's own `Accept-Language` stays. */
+function headersOf(connection: IdentityConnection, hasBody: boolean): Record<string, string> {
+    const language = connection.currentLanguage()
+    return {
+        Accept: 'application/json',
+        ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
+        ...(language === '' ? {} : { 'Accept-Language': language })
+    }
+}
+
 async function readJsonBody(response: Response): Promise<Result<unknown, ConnectionFailure>> {
     const read = await awaitAsResult(() => response.text(), describeUnansweredRequest)
     if (!read.ok || read.value === '') return read.ok ? succeed(undefined) : read
@@ -57,7 +69,7 @@ export async function sendIdentityRequest(
         () =>
             fetch(connection.apiBaseUrl + request.path, {
                 method: request.method,
-                headers: hasBody ? { Accept: 'application/json', 'Content-Type': 'application/json' } : { Accept: 'application/json' },
+                headers: headersOf(connection, hasBody),
                 body: hasBody ? JSON.stringify(request.body) : undefined,
                 credentials: 'same-origin',
                 signal: AbortSignal.timeout(connection.timeoutMs)

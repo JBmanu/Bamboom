@@ -3,10 +3,11 @@ import { type Account, type AccountId, accountIdFrom, passwordHashFrom } from '.
 import type { AccountAlreadyExists, AccountRepository } from '../../../domain/account/accountRepository.ts'
 import { createEmailAddress, type EmailAddress } from '../../../domain/account/emailAddress.ts'
 import { createUsername, usernameKeyOf } from '../../../domain/account/username.ts'
-import { awaitAsResult } from '../../../domain/shared/exceptionBoundary.ts'
-import { failures } from '../../../domain/shared/failures.ts'
-import { fail, type Result, succeed } from '../../../domain/shared/result.ts'
+import { awaitAsResult } from '../../../domain/shared/errors/exceptionBoundary.ts'
+import { failures } from '../../../domain/shared/errors/failures.ts'
+import { fail, type Result, succeed } from '../../../domain/shared/errors/result.ts'
 import { instantAt } from '../../../domain/shared/time.ts'
+import { convertFoundDocument } from './convertFoundDocument.ts'
 import { ACCOUNTS, type AccountDocument } from './identityCollections.ts'
 
 const DUPLICATE_KEY = 11000
@@ -63,12 +64,15 @@ export class MongoAccountRepository implements AccountRepository {
     }
 
     async findAccountByEmail(email: EmailAddress): Promise<Account | undefined> {
-        const document = await this.#accounts.findOne({ email })
-        return document === null ? undefined : toAccount(document)
+        return convertFoundDocument(await this.#accounts.findOne({ email }), toAccount)
     }
 
     async findAccountById(id: AccountId): Promise<Account | undefined> {
-        const document = await this.#accounts.findOne({ _id: id })
-        return document === null ? undefined : toAccount(document)
+        return convertFoundDocument(await this.#accounts.findOne({ _id: id }), toAccount)
+    }
+
+    async saveChangedAccount(account: Account): Promise<void> {
+        const replacement = await this.#accounts.replaceOne({ _id: account.id }, toDocument(account))
+        if (replacement.matchedCount === 0) throw new Error(`the account ${account.id} to change does not exist`)
     }
 }
