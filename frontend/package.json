@@ -24,7 +24,7 @@
     "@iconify-json/ph": "^1.2.2",
     "@iconify-json/withicons": "^1.2.3",
     "@intlify/unplugin-vue-i18n": "^11.2.7",
-    "@playwright/test": "~1.65.1",
+    "@playwright/test": "~1.66.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^26.0.0",
     "@vitejs/plugin-vue": "^6.0.10",
