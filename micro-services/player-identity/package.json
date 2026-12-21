@@ -1,6 +1,6 @@
 {
   "name": "player-identity",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Player identity bounded context",
   "type": "module",
   "main": "dist/main.js",
