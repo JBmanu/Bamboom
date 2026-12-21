@@ -133,7 +133,7 @@ services:
   # Keeps every mail at http://localhost:8025. Without .env.mailpit nothing leaves the computer;
   # with it, the mails for the addresses of MP_SMTP_RELAY_MATCHING also leave through the Gmail of the game.
   mailpit:
-    image: axllent/mailpit:v1.34.0
+    image: axllent/mailpit:v1.35.1
     env_file:
       - path: .env.mailpit
         required: false
