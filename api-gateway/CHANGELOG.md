@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/JBmanu/Bamboom/compare/api-gateway-v0.3.0...api-gateway-v0.3.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **deps:** update npm dependencies (non-major) ([#220](https://github.com/JBmanu/Bamboom/issues/220)) ([a5e8397](https://github.com/JBmanu/Bamboom/commit/a5e8397142f5659b9b713856da312b26f240712e))
+
 ## [0.3.0](https://github.com/JBmanu/Bamboom/compare/api-gateway-v0.2.1...api-gateway-v0.3.0) (2026-12-11)
 
 
