@@ -6,6 +6,5 @@
   "micro-services/deck-workshop": "0.4.1",
   "micro-services/lobby-match": "0.4.1",
   "micro-services/card-forge": "0.4.1",
-  "micro-services/lobby-match": "0.4.0",
   "micro-services/progress": "0.4.0"
 }
