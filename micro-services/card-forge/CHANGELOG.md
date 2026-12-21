@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/JBmanu/Bamboom/compare/card-forge-v0.4.0...card-forge-v0.4.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **deps:** update npm dependencies (non-major) ([#220](https://github.com/JBmanu/Bamboom/issues/220)) ([a5e8397](https://github.com/JBmanu/Bamboom/commit/a5e8397142f5659b9b713856da312b26f240712e))
+
 ## [0.4.0](https://github.com/JBmanu/Bamboom/compare/card-forge-v0.3.1...card-forge-v0.4.0) (2026-12-10)
 
 

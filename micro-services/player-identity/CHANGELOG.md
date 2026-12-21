@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.8.0](https://github.com/JBmanu/Bamboom/compare/player-identity-v0.7.0...player-identity-v0.8.0) (2026-12-21)
+
+
+### Features
+
+* **player-identity:** reset the password with a mailed code ([#218](https://github.com/JBmanu/Bamboom/issues/218)) ([025ba77](https://github.com/JBmanu/Bamboom/commit/025ba772134aea75861863d31030d716baee97f1))
+
+
+### Bug Fixes
+
+* **deps:** update npm dependencies (non-major) ([#220](https://github.com/JBmanu/Bamboom/issues/220)) ([a5e8397](https://github.com/JBmanu/Bamboom/commit/a5e8397142f5659b9b713856da312b26f240712e))
+
 ## [0.7.0](https://github.com/JBmanu/Bamboom/compare/player-identity-v0.6.0...player-identity-v0.7.0) (2026-12-15)
 
 
