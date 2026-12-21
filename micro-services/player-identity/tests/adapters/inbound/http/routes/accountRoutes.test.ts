@@ -6,6 +6,7 @@ import { createAccountTestBed, START, storeAdasAccount } from '../../../../suppo
 import { IDENTITY_PATHS, SESSION_COOKIE_NAME } from '../../../../support/contractValues.ts'
 import { expectedProblem } from '../../../../support/expectedProblems.ts'
 import { fakeSessionToken } from '../../../../support/fakeTechnicalPorts.ts'
+import { attributesOfSetCookie } from '../../../../support/setCookieAttributes.ts'
 import { ADA, ADA_AS_PLAYER, GRACE } from '../../../../support/testIdentities.ts'
 import { DAY, MINUTE, SECOND } from '../../../../support/timeUnits.ts'
 import { createIdentityRoutesOnTestBed, createTestIdentityApp } from '../createTestIdentityApp.ts'
@@ -47,7 +48,7 @@ describe('POST /accounts', () => {
         const cookie = sessionCookieOf(response)
         expect(cookie).toMatch(new RegExp(`^${SESSION_COOKIE_NAME}=${fakeSessionToken(1)};`))
         expect(cookie).toContain(`Max-Age=${SEVEN_DAYS_IN_SECONDS}`)
-        for (const attribute of SESSION_COOKIE_ATTRIBUTES) expect(cookie).toContain(attribute)
+        expect(attributesOfSetCookie(cookie)).toEqual(expect.arrayContaining(SESSION_COOKIE_ATTRIBUTES))
     })
 
     it('given an email in capitals and with spaces, when it is sent, then the player gets it back as the service stores it', async () => {
@@ -196,7 +197,7 @@ describe('DELETE /session', () => {
         const cookie = sessionCookieOf(response)
         expect(cookie).toMatch(new RegExp(`^${SESSION_COOKIE_NAME}=;`))
         expect(cookie).toContain('Expires=Thu, 01 Jan 1970')
-        for (const attribute of SESSION_COOKIE_ATTRIBUTES) expect(cookie).toContain(attribute)
+        expect(attributesOfSetCookie(cookie)).toEqual(expect.arrayContaining(SESSION_COOKIE_ATTRIBUTES))
     })
 
     it('given no cookie, when someone logs out, then the answer is still 204', async () => {

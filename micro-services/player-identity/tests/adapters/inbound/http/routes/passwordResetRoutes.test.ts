@@ -5,6 +5,7 @@ import { IDENTITY_PATHS, PASSWORD_RESET_COOKIE_NAME, PASSWORD_RESET_COOKIE_PATH 
 import { expectedProblem } from '../../../../support/expectedProblems.ts'
 import { fakeResetCode, fakeResetToken, RecordingMailer } from '../../../../support/fakeTechnicalPorts.ts'
 import { createPasswordResetTestBed } from '../../../../support/passwordResetTestBed.ts'
+import { attributesOfSetCookie } from '../../../../support/setCookieAttributes.ts'
 import { ADA } from '../../../../support/testIdentities.ts'
 import { MINUTE, SECOND } from '../../../../support/timeUnits.ts'
 import { validEmail } from '../../../../support/validValues.ts'
@@ -50,7 +51,7 @@ describe('POST /password-reset/code-requests', () => {
         const cookie = resetCookieOf(response)
         expect(cookie).toMatch(new RegExp(`^${resetCookieWith(FIRST_TOKEN)};`))
         expect(cookie).toContain(`Max-Age=${THIRTY_MINUTES_IN_SECONDS}`)
-        for (const attribute of RESET_COOKIE_ATTRIBUTES) expect(cookie).toContain(attribute)
+        expect(attributesOfSetCookie(cookie)).toEqual(expect.arrayContaining(RESET_COOKIE_ATTRIBUTES))
     })
 
     it('given a registered email and an unknown one, when each asks for a code, then the answers are the same but for the token, and only the registered one gets a mail', async () => {
@@ -118,7 +119,7 @@ describe('POST /password-reset/code-confirmations', () => {
         const cookie = resetCookieOf(response)
         expect(cookie).toMatch(new RegExp(`^${resetCookieWith(FIRST_TOKEN)};`))
         expect(cookie).toContain(`Max-Age=${THIRTY_MINUTES_IN_SECONDS}`)
-        for (const attribute of RESET_COOKIE_ATTRIBUTES) expect(cookie).toContain(attribute)
+        expect(attributesOfSetCookie(cookie)).toEqual(expect.arrayContaining(RESET_COOKIE_ATTRIBUTES))
     })
 
     it('given a wrong code, when it is confirmed, then the answer is 422 reset-code-invalid', async () => {
@@ -193,7 +194,7 @@ describe('PUT /password-reset/password', () => {
         const cookie = resetCookieOf(response)
         expect(cookie).toMatch(new RegExp(`^${PASSWORD_RESET_COOKIE_NAME}=;`))
         expect(cookie).toContain('Expires=Thu, 01 Jan 1970 00:00:00 GMT')
-        for (const attribute of RESET_COOKIE_ATTRIBUTES) expect(cookie).toContain(attribute)
+        expect(attributesOfSetCookie(cookie)).toEqual(expect.arrayContaining(RESET_COOKIE_ATTRIBUTES))
         expect((await testBed.accounts.findAccountByEmail(validEmail(ADA.email)))?.passwordHash).toBe('hashed(a brand new password)')
     })
 
