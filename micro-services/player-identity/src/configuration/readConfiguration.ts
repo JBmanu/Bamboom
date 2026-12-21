@@ -13,6 +13,8 @@ export type Configuration = Readonly<{
     resetCodeSecret: string
     /** Where the mails leave from (Mailpit while developing) and the sender the person reads. */
     mail: Readonly<{ smtpUrl: string; from: string }>
+    /** The proxies in front of the service: 2 behind nginx and the gateway, and in development behind Vite and the gateway. */
+    trustedProxyHops: number
 }>
 
 /** One environment variable read: its value, or what is wrong with it. The message never repeats the value, which can hold a password. */
@@ -57,6 +59,13 @@ function readMailSender(rawSender: string | undefined): Reading<string> {
     return isSender ? succeed(rawSender) : fail('MAIL_FROM must be the sender of the mails, such as Bamboom <no-reply@bamboom.example>')
 }
 
+/** No default: a wrong number either blocks every player together or lets a client choose the address that is counted. */
+function readTrustedProxyHops(rawHops: string | undefined): Reading<number> {
+    const hops = Number(rawHops)
+    const isHopCount = rawHops !== undefined && rawHops.trim() !== '' && Number.isInteger(hops) && hops >= 0
+    return isHopCount ? succeed(hops) : fail('TRUSTED_PROXY_HOPS must be the number of proxies in front of the service, such as 2')
+}
+
 /** Reads the settings once, at start-up: every wrong variable is reported together, so one restart fixes them all. */
 export function readConfiguration(environment: Readonly<Record<string, string | undefined>>): Result<Configuration, readonly string[]> {
     const port = readPort(environment.PORT)
@@ -66,8 +75,9 @@ export function readConfiguration(environment: Readonly<Record<string, string | 
     const resetCodeSecret = readResetCodeSecret(environment.RESET_CODE_SECRET)
     const smtpUrl = readSmtpUrl(environment.SMTP_URL)
     const mailSender = readMailSender(environment.MAIL_FROM)
-    if (!port.ok || !publicOrigin.ok || !databaseUri.ok || !logLevel.ok || !resetCodeSecret.ok || !smtpUrl.ok || !mailSender.ok) {
-        const readings = [port, publicOrigin, databaseUri, logLevel, resetCodeSecret, smtpUrl, mailSender]
+    const trustedProxyHops = readTrustedProxyHops(environment.TRUSTED_PROXY_HOPS)
+    if (!port.ok || !publicOrigin.ok || !databaseUri.ok || !logLevel.ok || !resetCodeSecret.ok || !smtpUrl.ok || !mailSender.ok || !trustedProxyHops.ok) {
+        const readings = [port, publicOrigin, databaseUri, logLevel, resetCodeSecret, smtpUrl, mailSender, trustedProxyHops]
         return fail(readings.flatMap((reading) => (reading.ok ? [] : [reading.failure])))
     }
     return succeed({
@@ -77,5 +87,6 @@ export function readConfiguration(environment: Readonly<Record<string, string | 
         logLevel: logLevel.value,
         resetCodeSecret: resetCodeSecret.value,
         mail: { smtpUrl: smtpUrl.value, from: mailSender.value },
+        trustedProxyHops: trustedProxyHops.value,
     })
 }

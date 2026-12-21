@@ -13,7 +13,8 @@ const SMTP_URL = 'smtp://127.0.0.1:1025'
 const MAIL_FROM = 'Bamboom <no-reply@bamboom.test>'
 const WRONG_SMTP_URL = 'SMTP_URL must be an smtp:// or smtps:// address, such as smtp://127.0.0.1:1025'
 const WRONG_MAIL_FROM = 'MAIL_FROM must be the sender of the mails, such as Bamboom <no-reply@bamboom.example>'
-const REQUIRED_VARIABLES = { PUBLIC_ORIGIN: 'https://localhost:5173', MONGODB_URI: DATABASE_URI_WITH_PASSWORD, RESET_CODE_SECRET, SMTP_URL, MAIL_FROM }
+const WRONG_TRUSTED_PROXY_HOPS = 'TRUSTED_PROXY_HOPS must be the number of proxies in front of the service, such as 2'
+const REQUIRED_VARIABLES = { PUBLIC_ORIGIN: 'https://localhost:5173', MONGODB_URI: DATABASE_URI_WITH_PASSWORD, RESET_CODE_SECRET, SMTP_URL, MAIL_FROM, TRUSTED_PROXY_HOPS: '2' }
 
 describe('readConfiguration', () => {
     it('given only the required variables, when they are read, then the others take their defaults', () => {
@@ -25,6 +26,7 @@ describe('readConfiguration', () => {
                 logLevel: 'info',
                 resetCodeSecret: RESET_CODE_SECRET,
                 mail: { smtpUrl: SMTP_URL, from: MAIL_FROM },
+                trustedProxyHops: 2,
             }),
         )
     })
@@ -40,6 +42,7 @@ describe('readConfiguration', () => {
                 logLevel: 'silent',
                 resetCodeSecret: RESET_CODE_SECRET,
                 mail: { smtpUrl: SMTP_URL, from: MAIL_FROM },
+                trustedProxyHops: 2,
             }),
         )
     })
@@ -62,6 +65,11 @@ describe('readConfiguration', () => {
         ['SMTP_URL', '127.0.0.1:1025', WRONG_SMTP_URL],
         ['MAIL_FROM', undefined, WRONG_MAIL_FROM],
         ['MAIL_FROM', 'Bamboom', WRONG_MAIL_FROM],
+        ['TRUSTED_PROXY_HOPS', undefined, WRONG_TRUSTED_PROXY_HOPS],
+        ['TRUSTED_PROXY_HOPS', '', WRONG_TRUSTED_PROXY_HOPS],
+        ['TRUSTED_PROXY_HOPS', '-1', WRONG_TRUSTED_PROXY_HOPS],
+        ['TRUSTED_PROXY_HOPS', '1.5', WRONG_TRUSTED_PROXY_HOPS],
+        ['TRUSTED_PROXY_HOPS', 'true', WRONG_TRUSTED_PROXY_HOPS],
         ['LOG_LEVEL', 'verbose', 'LOG_LEVEL must be one of fatal, error, warn, info, debug, trace, silent'],
     ])('given %s set to %s, when it is read, then the service is told what is wrong', (variable, value, message) => {
         expect(readConfiguration({ ...REQUIRED_VARIABLES, [variable]: value })).toEqual(fail([message]))
@@ -70,7 +78,7 @@ describe('readConfiguration', () => {
     it('given several wrong variables, when they are read, then all of them are reported at once', () => {
         const result = readConfiguration({ PORT: 'x', LOG_LEVEL: 'verbose' })
 
-        expect(result.ok ? [] : result.failure).toHaveLength(7)
+        expect(result.ok ? [] : result.failure).toHaveLength(8)
     })
 
     it('given a wrong database address with a password, when it is reported, then the password is not repeated', () => {
@@ -97,6 +105,12 @@ describe('readConfiguration', () => {
         const result = readConfiguration({ ...REQUIRED_VARIABLES, RESET_CODE_SECRET: 'too-short-secret' })
 
         expect(JSON.stringify(result)).not.toContain('too-short-secret')
+    })
+
+    it('given no proxy in front of the service, when 0 hops are read, then they are accepted', () => {
+        expect(readConfiguration({ ...REQUIRED_VARIABLES, TRUSTED_PROXY_HOPS: '0' })).toEqual(
+            expect.objectContaining({ ok: true, value: expect.objectContaining({ trustedProxyHops: 0 }) }),
+        )
     })
 
     it('given a reset code secret of exactly 32 characters, when it is read, then it is accepted', () => {
