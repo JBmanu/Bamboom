@@ -78,9 +78,13 @@ describe('checkCodeRequestAllowed', () => {
         expect(checkCodeRequestAllowed({ previousReset: undefined, requestWindow: undefined, now: instantAt(REQUESTED_AT) })).toEqual(succeed(undefined))
     })
 
-    it('given a code just sent, at any moment of the next 60 seconds, when another is asked, then it waits for the 60 seconds', () => {
+    it('given a code just sent, whatever its wrong codes, at any moment of the next 60 seconds, when another is asked, then it waits for the 60 seconds', () => {
+        const previousResets = fc.oneof(
+            fc.integer({ min: 0, max: 10 }).map((wrongCodeCount) => requestedReset({ wrongCodeCount })),
+            fc.constant(confirmedReset(0)),
+        )
         fc.assert(
-            fc.property(fc.constantFrom(requestedReset(), confirmedReset(0)), momentBefore(60 * SECOND), (previousReset, moment) => {
+            fc.property(previousResets, momentBefore(60 * SECOND), (previousReset, moment) => {
                 expect(checkCodeRequestAllowed({ previousReset, requestWindow: undefined, now: instantAt(moment) })).toEqual(fail(tooManyAttemptsUntil(REQUESTED_AT + 60 * SECOND)))
             }),
         )
@@ -90,22 +94,20 @@ describe('checkCodeRequestAllowed', () => {
         expect(checkCodeRequestAllowed({ previousReset: requestedReset(), requestWindow: undefined, now: instantAt(REQUESTED_AT + 60 * SECOND) })).toEqual(succeed(undefined))
     })
 
-    it('given a code blocked by 5 wrong codes, at any moment before it expires, when another is asked, then it waits for the expiry', () => {
+    it('given a code blocked by 5 wrong codes, at any moment from the end of the 60 seconds, when another is asked, then it is allowed without waiting for the expiry', () => {
         fc.assert(
-            fc.property(momentBefore(10 * MINUTE), (moment) => {
+            fc.property(momentFrom(60 * SECOND), (moment) => {
                 const blockedReset = requestedReset({ wrongCodeCount: 5 })
 
-                expect(checkCodeRequestAllowed({ previousReset: blockedReset, requestWindow: undefined, now: instantAt(moment) })).toEqual(
-                    fail(tooManyAttemptsUntil(REQUESTED_AT + 10 * MINUTE)),
-                )
+                expect(checkCodeRequestAllowed({ previousReset: blockedReset, requestWindow: undefined, now: instantAt(moment) })).toEqual(succeed(undefined))
             }),
         )
     })
 
-    it('given a code blocked by 5 wrong codes, at the very millisecond it expires, when another is asked, then it is allowed', () => {
+    it('given a code blocked by 5 wrong codes, at the very millisecond the 60 seconds end, when another is asked, then it is allowed', () => {
         const blockedReset = requestedReset({ wrongCodeCount: 5 })
 
-        expect(checkCodeRequestAllowed({ previousReset: blockedReset, requestWindow: undefined, now: instantAt(REQUESTED_AT + 10 * MINUTE) })).toEqual(succeed(undefined))
+        expect(checkCodeRequestAllowed({ previousReset: blockedReset, requestWindow: undefined, now: instantAt(REQUESTED_AT + 60 * SECOND) })).toEqual(succeed(undefined))
     })
 
     it('given the 5 requests of the hour used, with or without a code to wait for, when another is asked, then it waits for the later end', () => {

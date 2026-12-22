@@ -1,7 +1,9 @@
+import type { Server } from 'node:http'
 import { pino } from 'pino'
 import { createIdentityApp } from './adapters/inbound/http/createIdentityApp.ts'
+import { createInternalApp, REQUESTS_PER_CALLER } from './adapters/inbound/http/internal/createInternalApp.ts'
 import { createIdentityRoutes } from './adapters/inbound/http/routes/createIdentityRoutes.ts'
-import { REQUESTS_PER_IP } from './adapters/inbound/http/security/limitRequestsPerIp.ts'
+import { FAILED_LOG_INS_PER_IP, REGISTRATIONS_PER_IP, REQUESTS_PER_IP } from './adapters/inbound/http/security/limitRequestsPerIp.ts'
 import { argon2PasswordHasher, createDecoyPasswordHash } from './adapters/outbound/crypto/argon2PasswordHasher.ts'
 import { createHmacResetCodeSigner } from './adapters/outbound/crypto/hmacResetCodeSigner.ts'
 import { sha256ResetTokenHasher } from './adapters/outbound/crypto/sha256ResetTokenHasher.ts'
@@ -20,8 +22,13 @@ import { cancelGoogleProfile, completeGoogleProfile, fetchPendingGoogleProfile }
 import { createLogIn } from './application/use-cases/logIn.ts'
 import { createConfirmResetCode, createRequestResetCode, createSetNewPassword } from './application/use-cases/passwordResetUseCases.ts'
 import { createRegister } from './application/use-cases/register.ts'
-import { createFetchCurrentPlayer, createLogOut } from './application/use-cases/sessionUseCases.ts'
+import { createFetchCurrentPlayer, createIdentifyCurrentPlayer, createLogOut } from './application/use-cases/sessionUseCases.ts'
 import { readConfiguration } from './configuration/readConfiguration.ts'
+
+/** Stops taking connections and resolves once the open ones are answered. */
+function closeServer(server: Server): Promise<void> {
+    return new Promise((resolve) => server.close(() => resolve()))
+}
 
 /** Composition root: the only file that reads the configuration and connects the adapters to the use cases. */
 async function startService() {
@@ -31,7 +38,7 @@ async function startService() {
         process.exitCode = 1
         return
     }
-    const { port, publicOrigin, database: databaseSettings, logLevel, resetCodeSecret, mail } = configuration.value
+    const { port, internalPort, publicOrigin, database: databaseSettings, logLevel, resetCodeSecret, mail, trustedProxyHops } = configuration.value
     const logger = pino({ level: logLevel })
 
     const connection = await connectToDatabase(databaseSettings)
@@ -70,16 +77,25 @@ async function startService() {
         confirmResetCode: createConfirmResetCode(ports),
         setNewPassword: createSetNewPassword(ports),
         clock: systemClock,
+        ipLimits: { failedLogIns: FAILED_LOG_INS_PER_IP, registrations: REGISTRATIONS_PER_IP },
         fetchPendingGoogleProfile,
         cancelGoogleProfile,
         completeGoogleProfile,
     })
-    const app = createIdentityApp({ logger, publicOrigin, identityRoutes, requestsPerIp: REQUESTS_PER_IP, checksResponsesAgainstContract: false })
+    const app = createIdentityApp({ logger, publicOrigin, identityRoutes, requestsPerIp: REQUESTS_PER_IP, trustedProxyHops, checksResponsesAgainstContract: false })
     const server = app.listen(port, () => logger.info({ port }, 'player-identity is listening'))
+    const internalApp = createInternalApp({
+        logger,
+        identifyCurrentPlayer: createIdentifyCurrentPlayer(ports),
+        requestsPerCaller: REQUESTS_PER_CALLER,
+        checksResponsesAgainstContract: false,
+    })
+    const internalServer = internalApp.listen(internalPort, () => logger.info({ port: internalPort }, 'player-identity answers the other services'))
 
     const stopService = () => {
         logger.info('player-identity is stopping')
-        server.close(() => void connection.value.disconnect())
+        // The database closes last, once neither app can still be answering a request.
+        void Promise.all([closeServer(server), closeServer(internalServer)]).then(() => connection.value.disconnect())
     }
     process.once('SIGTERM', stopService)
     process.once('SIGINT', stopService)

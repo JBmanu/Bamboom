@@ -48,7 +48,6 @@ describe('fetchCurrentPlayer', () => {
 
     it('given an open session, one millisecond before it ends, then its owner is still signed in', async () => {
         const testBed = await signInAda()
-
         testBed.clock.moveTo(START + 7 * DAY - 1)
 
         expect(await testBed.fetchCurrentPlayer(adasToken)).toBeDefined()
@@ -56,7 +55,6 @@ describe('fetchCurrentPlayer', () => {
 
     it('given a session that has just ended but is still stored, when the player is fetched, then nobody is signed in', async () => {
         const testBed = await signInAda()
-
         testBed.clock.moveTo(START + 7 * DAY)
 
         expect(await testBed.fetchCurrentPlayer(adasToken)).toBeUndefined()
@@ -67,6 +65,21 @@ describe('fetchCurrentPlayer', () => {
         await storeSession(testBed, adasToken, accountIdFrom('deleted-account'))
 
         expect(await testBed.fetchCurrentPlayer(adasToken)).toBeUndefined()
+    })
+})
+
+describe('identifyCurrentPlayer', () => {
+    it('given the token of an open session, when the player is identified, then the answer is the id of its account', async () => {
+        const testBed = await signInAda()
+
+        expect(await testBed.identifyCurrentPlayer(adasToken)).toBe('account-of-ada')
+    })
+
+    it('given a session that has just ended, when the player is identified, then nobody is', async () => {
+        const testBed = await signInAda()
+        testBed.clock.moveTo(START + 7 * DAY)
+
+        expect(await testBed.identifyCurrentPlayer(adasToken)).toBeUndefined()
     })
 })
 

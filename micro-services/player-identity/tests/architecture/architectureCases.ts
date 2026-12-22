@@ -10,6 +10,8 @@ const RULE = {
     MONGODB_OUTBOUND: 'mongodb-only-in-outbound-mongodb',
     MAIL_OUTBOUND: 'mail-only-in-outbound-mail',
     CONFIGURATION_AT_ROOT: 'configuration-only-in-composition-root',
+    PUBLIC_APART: 'public-app-never-reaches-the-internal-one',
+    INTERNAL_APART: 'internal-app-never-serves-public-routes',
 } as const
 
 const ACCOUNT = 'src/domain/account/account.ts'
@@ -20,6 +22,10 @@ const LOG_IN_PORT = 'src/application/ports/inbound/logIn.ts'
 const LOG_IN_USE_CASE = 'src/application/use-cases/logIn.ts'
 const HTTP_SERVER = 'src/adapters/inbound/http/server.ts'
 const HTTP_ROUTES = 'src/adapters/inbound/http/routes.ts'
+const PUBLIC_APP = 'src/adapters/inbound/http/createIdentityApp.ts'
+const PUBLIC_ACCOUNT_ROUTES = 'src/adapters/inbound/http/routes/accountRoutes.ts'
+const SHARED_PROBLEMS = 'src/adapters/inbound/http/problems/sendProblem.ts'
+const INTERNAL_APP = 'src/adapters/inbound/http/internal/createInternalApp.ts'
 const MONGODB_ACCOUNTS = 'src/adapters/outbound/mongodb/mongodbAccountRepository.ts'
 const NODEMAILER_MAILER = 'src/adapters/outbound/mail/nodemailerMailer.ts'
 const CONFIGURATION = 'src/configuration/readConfiguration.ts'
@@ -81,6 +87,8 @@ export const ACCEPTED: Accepted[] = [
     accept('an adapter using its own files', { [HTTP_SERVER]: [HTTP_ROUTES, 'express'] }),
     accept('the composition root wiring adapters and use cases', { [COMPOSITION_ROOT]: [HTTP_SERVER, MONGODB_ACCOUNTS, LOG_IN_USE_CASE] }),
     accept('the mail adapter using the mail library', { [NODEMAILER_MAILER]: ['nodemailer'] }),
+    accept('the internal app using the plumbing it shares with the public one', { [INTERNAL_APP]: [SHARED_PROBLEMS, 'express'] }),
+    accept('the composition root starting both apps', { [COMPOSITION_ROOT]: [PUBLIC_APP, INTERNAL_APP] }),
     accept('the composition root reading the configuration', { [COMPOSITION_ROOT]: [CONFIGURATION, HTTP_SERVER] }),
 ]
 
@@ -103,5 +111,9 @@ export const FLAGGED: Flagged[] = [
     flag('the composition root using the mail library', [RULE.MAIL_OUTBOUND], { [COMPOSITION_ROOT]: ['nodemailer'] }),
     flag('another outbound adapter using the mail library only as a type', [RULE.MAIL_OUTBOUND], { [MONGODB_ACCOUNTS]: [typeOnly('nodemailer')] }),
     flag('an adapter reading the configuration', [RULE.CONFIGURATION_AT_ROOT], { [HTTP_SERVER]: [CONFIGURATION] }),
+    flag('a public route importing the internal app', [RULE.PUBLIC_APART], { [PUBLIC_ACCOUNT_ROUTES]: [INTERNAL_APP] }),
+    flag('the public app mounting the internal app', [RULE.PUBLIC_APART], { [PUBLIC_APP]: [INTERNAL_APP] }),
+    flag('the internal app mounting a public route', [RULE.INTERNAL_APART], { [INTERNAL_APP]: [PUBLIC_ACCOUNT_ROUTES] }),
+    flag('the internal app built on the public one', [RULE.INTERNAL_APART], { [INTERNAL_APP]: [PUBLIC_APP] }),
     flag('two domain files importing each other', [RULE.CIRCULAR], { [ACCOUNT]: [RESULT], [RESULT]: [ACCOUNT] }),
 ]

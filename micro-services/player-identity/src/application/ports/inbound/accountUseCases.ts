@@ -1,4 +1,4 @@
-import type { Player } from '../../../domain/account/account.ts'
+import type { AccountId, Player } from '../../../domain/account/account.ts'
 import type { AccountAlreadyExists } from '../../../domain/account/accountRepository.ts'
 import type { EmailAddress } from '../../../domain/account/emailAddress.ts'
 import type { NewPassword } from '../../../domain/account/newPassword.ts'
@@ -27,5 +27,7 @@ export type Register = (command: RegistrationCommand) => Promise<Result<SignedIn
 export type LogIn = (command: LogInCommand) => Promise<Result<SignedIn, LogInRefused>>
 /** Who is signed in with this token: nobody (`undefined`) is an answer, not a failure. A missing cookie is no token. */
 export type FetchCurrentPlayer = (sessionToken: SessionToken | undefined) => Promise<Player | undefined>
+/** Which account owns this token, for the other services: the same lookup as `FetchCurrentPlayer`, answered with the id. */
+export type IdentifyCurrentPlayer = (sessionToken: SessionToken | undefined) => Promise<AccountId | undefined>
 /** Ends the session of this token; signing out with no session, or an ended one, is not a failure. */
 export type LogOut = (sessionToken: SessionToken | undefined) => Promise<void>

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/JBmanu/Bamboom/compare/player-identity-v0.8.0...player-identity-v0.9.0) (2026-12-22)
+
+
+### Features
+
+* **player-identity:** wire the gateway, the introspection and the ip limits ([#230](https://github.com/JBmanu/Bamboom/issues/230)) ([90e8f3b](https://github.com/JBmanu/Bamboom/commit/90e8f3bd1c8bc81e53259302a048884f7063e616))
+
 ## [0.8.0](https://github.com/JBmanu/Bamboom/compare/player-identity-v0.7.0...player-identity-v0.8.0) (2026-12-21)
 
 

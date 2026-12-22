@@ -11,7 +11,7 @@ const TWO_REQUESTS_EVERY_FIFTEEN_MINUTES = { limit: 2, windowLength: durationOfM
 const FIFTEEN_MINUTES_IN_SECONDS = (15 * MINUTE) / SECOND
 
 function createAppWithTwoRequestsPerIp() {
-    return createTestIdentityApp(undefined, TWO_REQUESTS_EVERY_FIFTEEN_MINUTES).app
+    return createTestIdentityApp(undefined, { requestsPerIp: TWO_REQUESTS_EVERY_FIFTEEN_MINUTES }).app
 }
 
 describe('the requests of one ip', () => {
@@ -52,6 +52,40 @@ describe('the requests of one ip', () => {
         await request(app).get(PROBE_PATH)
 
         expect((await request(app).get(PROBE_PATH)).status).toBe(200)
+    })
+})
+
+/** What nginx writes (the client) and the gateway adds (nginx) before the request reaches the service. */
+const throughTheProxies = (clientAddress: string) => `${clientAddress}, ${NGINX_ADDRESS}`
+const NGINX_ADDRESS = '172.18.0.5'
+const FIRST_CLIENT = '203.0.113.7'
+const SECOND_CLIENT = '198.51.100.24'
+
+describe('the ip behind the trusted proxies', () => {
+    it('given two clients behind the same proxies, when one uses its requests, then the other is still answered', async () => {
+        const app = createAppWithTwoRequestsPerIp()
+        await request(app).get(PROBE_PATH).set('X-Forwarded-For', throughTheProxies(FIRST_CLIENT))
+        await request(app).get(PROBE_PATH).set('X-Forwarded-For', throughTheProxies(FIRST_CLIENT))
+
+        const response = await request(app).get(PROBE_PATH).set('X-Forwarded-For', throughTheProxies(SECOND_CLIENT))
+
+        expect(response.status).toBe(200)
+    })
+
+    it('given a client that writes a new address of its own on the left each time, when it sends one more, then it is still counted as itself', async () => {
+        const app = createAppWithTwoRequestsPerIp()
+        await request(app)
+            .get(PROBE_PATH)
+            .set('X-Forwarded-For', `10.0.0.1, ${throughTheProxies(FIRST_CLIENT)}`)
+        await request(app)
+            .get(PROBE_PATH)
+            .set('X-Forwarded-For', `10.0.0.2, ${throughTheProxies(FIRST_CLIENT)}`)
+
+        const response = await request(app)
+            .get(PROBE_PATH)
+            .set('X-Forwarded-For', `10.0.0.3, ${throughTheProxies(FIRST_CLIENT)}`)
+
+        expect(response.status).toBe(429)
     })
 })
 

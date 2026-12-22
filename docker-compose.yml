@@ -69,6 +69,8 @@ services:
       # Always to Mailpit: it keeps every mail, and with .env.mailpit it also sends the chosen ones through Gmail.
       - SMTP_URL=smtp://mailpit:1025
       - MAIL_FROM=Bamboom <no-reply@bamboom.test>
+      # nginx and the gateway: see TRUSTED_PROXY_HOPS in micro-services/player-identity/.env.example
+      - TRUSTED_PROXY_HOPS=2
     depends_on:
       mongo:
         condition: service_healthy

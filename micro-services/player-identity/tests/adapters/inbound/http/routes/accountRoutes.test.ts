@@ -1,13 +1,16 @@
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
 import { openSession } from '../../../../../src/domain/session/session.ts'
-import { instantAt } from '../../../../../src/domain/shared/time.ts'
+import { durationOfMinutes, instantAt } from '../../../../../src/domain/shared/time.ts'
 import { createAccountTestBed, START, storeAdasAccount } from '../../../../support/accountTestBed.ts'
 import { IDENTITY_PATHS, SESSION_COOKIE_NAME } from '../../../../support/contractValues.ts'
 import { expectedProblem } from '../../../../support/expectedProblems.ts'
 import { fakeSessionToken } from '../../../../support/fakeTechnicalPorts.ts'
+import { createPasswordResetTestBed } from '../../../../support/passwordResetTestBed.ts'
+import { attributesOfSetCookie } from '../../../../support/setCookieAttributes.ts'
 import { ADA, ADA_AS_PLAYER, GRACE } from '../../../../support/testIdentities.ts'
 import { DAY, MINUTE, SECOND } from '../../../../support/timeUnits.ts'
+import { validEmail } from '../../../../support/validValues.ts'
 import { createIdentityRoutesOnTestBed, createTestIdentityApp } from '../createTestIdentityApp.ts'
 
 const SEVEN_DAYS_IN_SECONDS = (7 * DAY) / SECOND
@@ -21,6 +24,17 @@ function createAccountApp() {
     const { app, logLines } = createTestIdentityApp(createIdentityRoutesOnTestBed(testBed))
     return { app, logLines, testBed }
 }
+
+/** Two failed log-ins and three registrations in fifteen minutes: short tests, and two numbers that cannot be swapped unseen. */
+function createAccountAppWithFewAttemptsPerIp() {
+    const testBed = createAccountTestBed()
+    const ipLimits = { failedLogIns: { limit: 2, windowLength: durationOfMinutes(15) }, registrations: { limit: 3, windowLength: durationOfMinutes(15) } }
+    const routes = createIdentityRoutesOnTestBed(testBed, createPasswordResetTestBed({ clock: testBed.clock }), ipLimits)
+    return { app: createTestIdentityApp(routes).app, testBed }
+}
+
+const fromClient = (clientAddress: string) => `${clientAddress}, 172.18.0.5`
+const wrongPassword = { ...adaCredentials, password: 'wrong horse' }
 
 /** The `Set-Cookie` line of the session cookie, if the answer has one. */
 function sessionCookieOf(response: request.Response): string | undefined {
@@ -47,7 +61,7 @@ describe('POST /accounts', () => {
         const cookie = sessionCookieOf(response)
         expect(cookie).toMatch(new RegExp(`^${SESSION_COOKIE_NAME}=${fakeSessionToken(1)};`))
         expect(cookie).toContain(`Max-Age=${SEVEN_DAYS_IN_SECONDS}`)
-        for (const attribute of SESSION_COOKIE_ATTRIBUTES) expect(cookie).toContain(attribute)
+        expect(attributesOfSetCookie(cookie)).toEqual(expect.arrayContaining(SESSION_COOKIE_ATTRIBUTES))
     })
 
     it('given an email in capitals and with spaces, when it is sent, then the player gets it back as the service stores it', async () => {
@@ -118,6 +132,65 @@ describe('POST /session', () => {
         expect(response.status).toBe(429)
         expect(response.body).toEqual(expectedProblem('too-many-attempts'))
         expect(response.headers['retry-after']).toBe(String(FIFTEEN_MINUTES_IN_SECONDS - 60))
+    })
+})
+
+describe('the limits of one ip on the account routes', () => {
+    it('given an ip with its failed log-ins used up, when it logs in even with the right password, then the answer is 429 with the wait of the window', async () => {
+        const { app, testBed } = createAccountAppWithFewAttemptsPerIp()
+        await storeAdasAccount(testBed)
+        await request(app).post(IDENTITY_PATHS.session).set('X-Forwarded-For', fromClient('203.0.113.7')).send(wrongPassword)
+        await request(app).post(IDENTITY_PATHS.session).set('X-Forwarded-For', fromClient('203.0.113.7')).send(wrongPassword)
+
+        const response = await request(app).post(IDENTITY_PATHS.session).set('X-Forwarded-For', fromClient('203.0.113.7')).send(adaCredentials)
+
+        expect(response.status).toBe(429)
+        expect(response.body).toEqual(expectedProblem('too-many-attempts'))
+        expect(response.headers['retry-after']).toBe(String(FIFTEEN_MINUTES_IN_SECONDS))
+    })
+
+    it('given an ip that logged in successfully more times than the limit, when it logs in again, then it is answered: only failures count', async () => {
+        const { app, testBed } = createAccountAppWithFewAttemptsPerIp()
+        await storeAdasAccount(testBed)
+        await request(app).post(IDENTITY_PATHS.session).set('X-Forwarded-For', fromClient('203.0.113.7')).send(adaCredentials)
+        await request(app).post(IDENTITY_PATHS.session).set('X-Forwarded-For', fromClient('203.0.113.7')).send(adaCredentials)
+
+        const response = await request(app).post(IDENTITY_PATHS.session).set('X-Forwarded-For', fromClient('203.0.113.7')).send(adaCredentials)
+
+        expect(response.status).toBe(200)
+    })
+
+    it('given an ip with its failed log-ins used up, when another ip logs in, then it is answered', async () => {
+        const { app, testBed } = createAccountAppWithFewAttemptsPerIp()
+        await storeAdasAccount(testBed)
+        await request(app).post(IDENTITY_PATHS.session).set('X-Forwarded-For', fromClient('203.0.113.7')).send(wrongPassword)
+        await request(app).post(IDENTITY_PATHS.session).set('X-Forwarded-For', fromClient('203.0.113.7')).send(wrongPassword)
+
+        const response = await request(app).post(IDENTITY_PATHS.session).set('X-Forwarded-For', fromClient('198.51.100.24')).send(adaCredentials)
+
+        expect(response.status).toBe(200)
+    })
+
+    it('given an ip that registered as many accounts as the limit, when it registers one more, then the answer is 429 and no account is made', async () => {
+        const { app, testBed } = createAccountAppWithFewAttemptsPerIp()
+        const allowedStatuses: number[] = []
+        for (const name of ['ada', 'grace', 'linus']) {
+            const allowed = await request(app)
+                .post(IDENTITY_PATHS.accounts)
+                .set('X-Forwarded-For', fromClient('203.0.113.7'))
+                .send({ email: `${name}@example.com`, username: name, password: 'a long walk home' })
+            allowedStatuses.push(allowed.status)
+        }
+
+        const response = await request(app)
+            .post(IDENTITY_PATHS.accounts)
+            .set('X-Forwarded-For', fromClient('203.0.113.7'))
+            .send({ email: 'ken@example.com', username: 'ken', password: 'a long walk home' })
+
+        expect(allowedStatuses).toEqual([201, 201, 201])
+        expect(response.status).toBe(429)
+        expect(response.body).toEqual(expectedProblem('too-many-attempts'))
+        expect(await testBed.accounts.findAccountByEmail(validEmail('ken@example.com'))).toBeUndefined()
     })
 })
 
@@ -196,7 +269,7 @@ describe('DELETE /session', () => {
         const cookie = sessionCookieOf(response)
         expect(cookie).toMatch(new RegExp(`^${SESSION_COOKIE_NAME}=;`))
         expect(cookie).toContain('Expires=Thu, 01 Jan 1970')
-        for (const attribute of SESSION_COOKIE_ATTRIBUTES) expect(cookie).toContain(attribute)
+        expect(attributesOfSetCookie(cookie)).toEqual(expect.arrayContaining(SESSION_COOKIE_ATTRIBUTES))
     })
 
     it('given no cookie, when someone logs out, then the answer is still 204', async () => {

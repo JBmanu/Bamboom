@@ -76,8 +76,8 @@ export function createFakeAuthService({
     const toPlayer = ({ username, email }: FakeAccount): Player => ({ username, email })
     const logInLockedUntil = (email: string) => logInAttemptsByEmail.get(toComparable(email))?.lockedUntil ?? 0
     const resetCodeExpiresAt = ({ requestedAt }: ResetAttempts) => requestedAt + resetCodeLifetimeMs
-    const nextCodeRequestAllowedAt = (attempts: ResetAttempts) =>
-        Math.max(attempts.requestedAt + resetCodeResendWaitMs, attempts.wrongCodes >= maxWrongResetCodes ? resetCodeExpiresAt(attempts) : 0)
+    /** Wrong codes block the code, not the request of a new one: like the server, only the resend wait counts. */
+    const nextCodeRequestAllowedAt = ({ requestedAt }: ResetAttempts) => requestedAt + resetCodeResendWaitMs
     const isCommonPassword = (password: string) => COMMON_PASSWORDS.has(toComparable(password))
 
     function recordFailedLogIn(email: string) {

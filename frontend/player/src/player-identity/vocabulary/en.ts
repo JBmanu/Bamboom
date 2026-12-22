@@ -90,7 +90,7 @@ export default {
         passwordTooCommon: 'This password is too easy to guess. Choose a less common one.',
         resetCodeInvalid: 'This code is not correct.',
         resetCodeExpired: 'This code has expired. Request a new one.',
-        tooManyAttempts: 'Too many attempts for this email.',
+        tooManyAttempts: 'Too many attempts.',
         resetNotConfirmed: 'Confirm the code before choosing a new password.',
         resetProofExpired: 'The time to choose a new password has run out. Start again.',
         googleSignInCancelled: 'Google sign-in was cancelled. Try again whenever you are ready.',

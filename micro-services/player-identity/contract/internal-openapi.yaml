@@ -1,0 +1,114 @@
+openapi: 3.1.0
+info:
+  title: Player identity internal API
+  version: 0.1.0
+  description: |
+    What player-identity tells the other services, never the players. It is served on its own port, reachable only
+    inside the network of the services: nginx and the public routes of the gateway never lead to it.
+
+    The gateway calls it with the `__Host-session` cookie of a request, and passes the answer to the other services
+    as `X-Player-Id`. The service knows nothing of the caller: being on this port is the permission.
+servers:
+  - url: /internal
+paths:
+  /current-player:
+    get:
+      operationId: identifyCurrentPlayer
+      summary: Which player owns a session cookie.
+      description: A missing cookie, an ended session and the session of an account that no longer exists all answer `session-expired`.
+      parameters:
+        - name: __Host-session
+          in: cookie
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The session is open.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentPlayer'
+        '401':
+          $ref: '#/components/responses/SessionExpired'
+        '429':
+          $ref: '#/components/responses/TooManyAttempts'
+        '500':
+          $ref: '#/components/responses/ServerFailure'
+components:
+  schemas:
+    CurrentPlayer:
+      type: object
+      required: [playerId]
+      additionalProperties: false
+      properties:
+        playerId:
+          type: string
+          minLength: 1
+          description: The stable id of the player, the same in every service.
+    ErrorCode:
+      description: The codes this API answers; each keeps the status it has in the public contract.
+      enum: [session-expired, too-many-attempts, server-failure]
+    Problem:
+      description: An RFC 9457 Problem Details document with the stable code of the failure, as in the public contract.
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+  headers:
+    RetryAfter:
+      description: Whole seconds to wait before trying again.
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+  responses:
+    SessionExpired:
+      description: No cookie, or its session is over.
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Problem'
+              - type: object
+                required: [code]
+                properties:
+                  code:
+                    const: session-expired
+    TooManyAttempts:
+      description: The caller sent too many requests in a short time.
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Problem'
+              - type: object
+                required: [code]
+                properties:
+                  code:
+                    const: too-many-attempts
+    ServerFailure:
+      description: The service failed while handling a valid request.
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Problem'
+              - type: object
+                required: [code]
+                properties:
+                  code:
+                    const: server-failure
