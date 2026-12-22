@@ -5,6 +5,7 @@ import { DATABASE_PASSWORD } from '../support/testIdentities.ts'
 
 const DATABASE_URI_WITH_PASSWORD = `mongodb+srv://identity:${DATABASE_PASSWORD}@cluster.example.net`
 const WRONG_PORT = 'PORT must be a port number'
+const WRONG_INTERNAL_PORT = 'INTERNAL_PORT must be a port number other than PORT'
 const WRONG_ORIGIN = 'PUBLIC_ORIGIN must be an origin, such as https://localhost:5173'
 const WRONG_DATABASE_URI = 'MONGODB_URI must be a mongodb:// or mongodb+srv:// address'
 const RESET_CODE_SECRET = 'a-secret-of-the-tests-at-least-32-characters'
@@ -21,6 +22,7 @@ describe('readConfiguration', () => {
         expect(readConfiguration(REQUIRED_VARIABLES)).toEqual(
             succeed({
                 port: 3000,
+                internalPort: 3100,
                 publicOrigin: 'https://localhost:5173',
                 database: { uri: DATABASE_URI_WITH_PASSWORD, name: 'player-identity' },
                 logLevel: 'info',
@@ -32,11 +34,12 @@ describe('readConfiguration', () => {
     })
 
     it('given every variable, when they are read, then each one is used', () => {
-        const environment = { ...REQUIRED_VARIABLES, PORT: '3100', MONGODB_DATABASE: 'another-database', LOG_LEVEL: 'silent' }
+        const environment = { ...REQUIRED_VARIABLES, PORT: '3100', INTERNAL_PORT: '3200', MONGODB_DATABASE: 'another-database', LOG_LEVEL: 'silent' }
 
         expect(readConfiguration(environment)).toEqual(
             succeed({
                 port: 3100,
+                internalPort: 3200,
                 publicOrigin: 'https://localhost:5173',
                 database: { uri: DATABASE_URI_WITH_PASSWORD, name: 'another-database' },
                 logLevel: 'silent',
@@ -52,6 +55,9 @@ describe('readConfiguration', () => {
         ['PORT', '70000', WRONG_PORT],
         ['PORT', '0', WRONG_PORT],
         ['PORT', '30.5', WRONG_PORT],
+        ['INTERNAL_PORT', 'not-a-number', WRONG_INTERNAL_PORT],
+        ['INTERNAL_PORT', '70000', WRONG_INTERNAL_PORT],
+        ['INTERNAL_PORT', '3000', WRONG_INTERNAL_PORT],
         ['PUBLIC_ORIGIN', undefined, WRONG_ORIGIN],
         ['PUBLIC_ORIGIN', 'localhost:5173', WRONG_ORIGIN],
         ['PUBLIC_ORIGIN', 'https://localhost:5173/', WRONG_ORIGIN],

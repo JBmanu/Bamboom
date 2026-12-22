@@ -8,7 +8,7 @@ import { limitRequestsPerIp } from './security/limitRequestsPerIp.ts'
 import { rejectCrossSiteRequests } from './security/rejectCrossSiteRequests.ts'
 import { setSecurityHeaders } from './security/setSecurityHeaders.ts'
 import { answerContractViolations } from './validation/answerContractViolations.ts'
-import { createContractValidator } from './validation/createContractValidator.ts'
+import { createContractValidator, PUBLIC_CONTRACT_FILE } from './validation/createContractValidator.ts'
 import { trimTextFields } from './validation/trimTextFields.ts'
 
 /** The largest body any operation needs is a few hundred bytes: anything bigger is refused before it is parsed. */
@@ -45,7 +45,7 @@ export function createIdentityApp({ logger, publicOrigin, identityRoutes, reques
         express.json({ limit: LARGEST_BODY }),
         cookieParser(),
         trimTextFields,
-        createContractValidator({ checksResponses: checksResponsesAgainstContract }),
+        createContractValidator({ contractFile: PUBLIC_CONTRACT_FILE, checksResponses: checksResponsesAgainstContract }),
         identityRoutes,
     )
     app.use(answerUnknownRoute)

@@ -5,6 +5,8 @@ type LogLevel = (typeof LOG_LEVELS)[number]
 
 export type Configuration = Readonly<{
     port: number
+    /** Where the other services ask who owns a session: published only inside the network of the services. */
+    internalPort: number
     /** The only origin allowed to change data, such as `https://localhost:5173`. */
     publicOrigin: string
     database: Readonly<{ uri: string; name: string }>
@@ -23,6 +25,13 @@ type Reading<Value> = Result<Value, string>
 function readPort(rawPort = '3000'): Reading<number> {
     const port = Number(rawPort)
     return Number.isInteger(port) && port > 0 && port < 65_536 ? succeed(port) : fail('PORT must be a port number')
+}
+
+/** Two apps on one port would answer each other's routes: the internal one must have its own. */
+function readInternalPort(rawPort = '3100', publicPort: Reading<number>): Reading<number> {
+    const port = Number(rawPort)
+    const isOtherPort = Number.isInteger(port) && port > 0 && port < 65_536 && !(publicPort.ok && publicPort.value === port)
+    return isOtherPort ? succeed(port) : fail('INTERNAL_PORT must be a port number other than PORT')
 }
 
 function readPublicOrigin(rawOrigin: string | undefined): Reading<string> {
@@ -69,6 +78,7 @@ function readTrustedProxyHops(rawHops: string | undefined): Reading<number> {
 /** Reads the settings once, at start-up: every wrong variable is reported together, so one restart fixes them all. */
 export function readConfiguration(environment: Readonly<Record<string, string | undefined>>): Result<Configuration, readonly string[]> {
     const port = readPort(environment.PORT)
+    const internalPort = readInternalPort(environment.INTERNAL_PORT, port)
     const publicOrigin = readPublicOrigin(environment.PUBLIC_ORIGIN)
     const databaseUri = readDatabaseUri(environment.MONGODB_URI)
     const logLevel = readLogLevel(environment.LOG_LEVEL)
@@ -76,12 +86,13 @@ export function readConfiguration(environment: Readonly<Record<string, string | 
     const smtpUrl = readSmtpUrl(environment.SMTP_URL)
     const mailSender = readMailSender(environment.MAIL_FROM)
     const trustedProxyHops = readTrustedProxyHops(environment.TRUSTED_PROXY_HOPS)
-    if (!port.ok || !publicOrigin.ok || !databaseUri.ok || !logLevel.ok || !resetCodeSecret.ok || !smtpUrl.ok || !mailSender.ok || !trustedProxyHops.ok) {
-        const readings = [port, publicOrigin, databaseUri, logLevel, resetCodeSecret, smtpUrl, mailSender, trustedProxyHops]
+    if (!port.ok || !internalPort.ok || !publicOrigin.ok || !databaseUri.ok || !logLevel.ok || !resetCodeSecret.ok || !smtpUrl.ok || !mailSender.ok || !trustedProxyHops.ok) {
+        const readings = [port, internalPort, publicOrigin, databaseUri, logLevel, resetCodeSecret, smtpUrl, mailSender, trustedProxyHops]
         return fail(readings.flatMap((reading) => (reading.ok ? [] : [reading.failure])))
     }
     return succeed({
         port: port.value,
+        internalPort: internalPort.value,
         publicOrigin: publicOrigin.value,
         database: { uri: databaseUri.value, name: environment.MONGODB_DATABASE ?? 'player-identity' },
         logLevel: logLevel.value,

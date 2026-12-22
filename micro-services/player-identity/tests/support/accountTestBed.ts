@@ -1,6 +1,6 @@
 import { createLogIn } from '../../src/application/use-cases/logIn.ts'
 import { createRegister } from '../../src/application/use-cases/register.ts'
-import { createFetchCurrentPlayer, createLogOut } from '../../src/application/use-cases/sessionUseCases.ts'
+import { createFetchCurrentPlayer, createIdentifyCurrentPlayer, createLogOut } from '../../src/application/use-cases/sessionUseCases.ts'
 import { passwordHashFrom } from '../../src/domain/account/account.ts'
 import type { AccountRepository } from '../../src/domain/account/accountRepository.ts'
 import { instantAt } from '../../src/domain/shared/time.ts'
@@ -13,7 +13,7 @@ import { validUsername } from './validValues.ts'
 export const DECOY_PASSWORD_HASH = passwordHashFrom('decoy-hash')
 export const START = 1_000_000
 
-/** The four use cases on in-memory repositories and fake ports, with the fakes kept at hand to set up and to look into. */
+/** The use cases of accounts and sessions on in-memory repositories and fake ports, with the fakes kept at hand to set up and to look into. */
 export function createAccountTestBed() {
     const ports = {
         accounts: new InMemoryAccountRepository(),
@@ -31,6 +31,7 @@ export function createAccountTestBed() {
         register: createRegister(ports),
         logIn: createLogIn(ports),
         fetchCurrentPlayer: createFetchCurrentPlayer(ports),
+        identifyCurrentPlayer: createIdentifyCurrentPlayer(ports),
         logOut: createLogOut(ports),
     }
 }
