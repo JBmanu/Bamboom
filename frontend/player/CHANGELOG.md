@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.21.0](https://github.com/JBmanu/Bamboom/compare/player-frontend-v0.20.0...player-frontend-v0.21.0) (2026-12-22)
+
+
+### Features
+
+* **player-identity:** wire the gateway, the introspection and the ip limits ([#230](https://github.com/JBmanu/Bamboom/issues/230)) ([90e8f3b](https://github.com/JBmanu/Bamboom/commit/90e8f3bd1c8bc81e53259302a048884f7063e616))
+
+## [0.20.0](https://github.com/JBmanu/Bamboom/compare/player-frontend-v0.19.0...player-frontend-v0.20.0) (2026-12-20)
+
+
+### Features
+
+* **player-identity:** reset the password with a mailed code ([#218](https://github.com/JBmanu/Bamboom/issues/218)) ([025ba77](https://github.com/JBmanu/Bamboom/commit/025ba772134aea75861863d31030d716baee97f1))
+
+## [0.19.0](https://github.com/JBmanu/Bamboom/compare/player-frontend-v0.18.0...player-frontend-v0.19.0) (2026-12-15)
+
+
+### Features
+
+* **player-identity:** add accounts and sessions ([#215](https://github.com/JBmanu/Bamboom/issues/215)) ([d430370](https://github.com/JBmanu/Bamboom/commit/d430370391f17c21d234bd781414ee42a626288e))
+
 ## [0.18.0](https://github.com/JBmanu/Bamboom/compare/player-frontend-v0.17.0...player-frontend-v0.18.0) (2026-12-10)
 
 

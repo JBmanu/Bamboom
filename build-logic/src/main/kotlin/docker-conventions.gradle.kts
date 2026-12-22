@@ -1,4 +1,5 @@
 import bamboom.DockerImageExtension
+import bamboom.shellCommand
 
 private val extensionName = "dockerImage"
 private val groupName = "docker"
@@ -15,7 +16,7 @@ tasks.register<Exec>(dockerBuildTaskName) {
     doFirst {
         val cmd = docker.buildCommand(imageVersion, projectDir)
         workingDir = cmd.workingDir
-        commandLine("sh", "-c", cmd.shell)
+        commandLine(shellCommand(cmd.shell))
     }
 }
 
@@ -23,5 +24,5 @@ tasks.register<Exec>(dockerRunTaskName) {
     group = groupName
     description = "Builds and runs the image (host port -> container port)"
     dependsOn(dockerBuildTaskName)
-    doFirst { commandLine("sh", "-c", docker.runCommand(imageVersion)) }
+    doFirst { commandLine(shellCommand(docker.runCommand(imageVersion))) }
 }

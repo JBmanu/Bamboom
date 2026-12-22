@@ -130,7 +130,7 @@ describe('ForgotPasswordView: the code step', () => {
         findButtonByText(container, 'Send the code again').click()
         await flushPromises()
 
-        expect(container.querySelector('[role="alert"]')?.textContent?.trim()).toBe('Too many attempts for this email.')
+        expect(container.querySelector('[role="alert"]')?.textContent?.trim()).toBe('Too many attempts.')
         expect(resetFlow.resendAllowedAt).toBe(askedAt + 60_000)
     })
 

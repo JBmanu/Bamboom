@@ -26,6 +26,6 @@ COPY --from=builder /app/dist ./dist
 COPY contract/ ./contract/
 
 USER appuser
-EXPOSE 3000
+EXPOSE 3000 3100
 ENV NODE_ENV=production
 CMD ["node", "dist/main.js"]

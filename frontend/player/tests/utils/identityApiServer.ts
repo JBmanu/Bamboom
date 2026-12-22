@@ -14,7 +14,13 @@ export const identityApi = createOpenApiHttp<paths>({ baseUrl: IDENTITY_API_BASE
 export const identityProblem = <const Code extends string>(status: number, code: Code) => ({ type: 'about:blank', title: code, status, code })
 
 export const identityApiServer = setupServer()
-export const testConnection: IdentityConnection = { apiBaseUrl: IDENTITY_API_BASE_URL, timeoutMs: 1_000, now: () => ANSWER_RECEIVED_AT }
+/** English unless a test says otherwise, as the app starts without a stored choice. */
+export const testConnection: IdentityConnection = {
+    apiBaseUrl: IDENTITY_API_BASE_URL,
+    timeoutMs: 1_000,
+    now: () => ANSWER_RECEIVED_AT,
+    currentLanguage: () => 'en'
+}
 
 /**
  * Starts the fake server for the whole file and clears its handlers after each test.

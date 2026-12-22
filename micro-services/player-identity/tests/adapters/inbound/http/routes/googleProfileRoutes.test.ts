@@ -1,14 +1,12 @@
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
-import { createIdentityRoutes } from '../../../../../src/adapters/inbound/http/routes/createIdentityRoutes.ts'
-import { cancelGoogleProfile, completeGoogleProfile, fetchPendingGoogleProfile } from '../../../../../src/application/use-cases/googleProfileUseCases.ts'
 import { IDENTITY_PATHS } from '../../../../support/contractValues.ts'
 import { expectedProblem } from '../../../../support/expectedProblems.ts'
-import { VALID_REGISTRATION } from '../../../../support/testIdentities.ts'
-import { createTestIdentityApp } from '../createTestIdentityApp.ts'
+import { ADA } from '../../../../support/testIdentities.ts'
+import { createIdentityRoutesOnTestBed, createTestIdentityApp } from '../createTestIdentityApp.ts'
 
 describe('the Google profile routes while no profile is ever pending', () => {
-    const { app } = createTestIdentityApp(createIdentityRoutes({ fetchPendingGoogleProfile, cancelGoogleProfile, completeGoogleProfile }))
+    const { app } = createTestIdentityApp(createIdentityRoutesOnTestBed())
 
     it('given nobody waiting, when the pending profile is fetched, then the answer is no profile', async () => {
         const response = await request(app).get(IDENTITY_PATHS.pendingGoogleProfile)
@@ -27,7 +25,7 @@ describe('the Google profile routes while no profile is ever pending', () => {
     it('given nobody waiting, when a username is chosen, then the answer is session-expired', async () => {
         const response = await request(app)
             .post(IDENTITY_PATHS.pendingGoogleProfileCompletion)
-            .send({ username: ` ${VALID_REGISTRATION.username} ` })
+            .send({ username: ` ${ADA.username} ` })
 
         expect(response.status).toBe(401)
         expect(response.body).toEqual(expectedProblem('session-expired'))

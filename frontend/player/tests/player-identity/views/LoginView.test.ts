@@ -162,7 +162,7 @@ describe('LoginView', () => {
             await logInThroughTheForm(container, ADA.email, WRONG_PASSWORD)
             await logInThroughTheForm(container, ADA.email, ADA.password)
 
-            await vi.waitFor(() => expect(readErrorBanner(container)).toBe('Too many attempts for this email.'))
+            await vi.waitFor(() => expect(readErrorBanner(container)).toBe('Too many attempts.'))
             expect(container.textContent).toContain('You can try again in 15:00.')
         })
 

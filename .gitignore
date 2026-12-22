@@ -217,6 +217,7 @@ web_modules/
 .yarn-integrity
 .env.*
 !.env.example
+!.env.mailpit.example
 .cache
 .parcel-cache
 .next
@@ -274,6 +275,7 @@ gradle-app.setting
 
 # Avoid ignoring Gradle wrapper jar file (.jar files are usually ignored)
 !gradle-wrapper.jar
+
 
 # Avoid ignore Gradle wrappper properties
 !gradle-wrapper.properties

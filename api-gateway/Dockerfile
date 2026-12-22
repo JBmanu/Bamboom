@@ -2,9 +2,8 @@
 FROM node:26-alpine AS builder
 WORKDIR /app
 COPY package.json package-lock.json ./
-# Use npm install, not npm ci: ci fails on node:24-alpine (known npm bug)
 RUN npm install
-COPY tsconfig.json ./
+COPY tsconfig.json tsconfig.build.json ./
 COPY src/ ./src/
 RUN npm run build
 
@@ -28,4 +27,4 @@ COPY --from=builder /app/dist ./dist
 USER appuser
 EXPOSE 8000
 ENV NODE_ENV=production
-CMD ["node", "dist/index.js"]
+CMD ["node", "dist/main.js"]

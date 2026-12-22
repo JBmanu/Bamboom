@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.9.0](https://github.com/JBmanu/Bamboom/compare/player-identity-v0.8.0...player-identity-v0.9.0) (2026-12-22)
+
+
+### Features
+
+* **player-identity:** wire the gateway, the introspection and the ip limits ([#230](https://github.com/JBmanu/Bamboom/issues/230)) ([90e8f3b](https://github.com/JBmanu/Bamboom/commit/90e8f3bd1c8bc81e53259302a048884f7063e616))
+
+## [0.8.0](https://github.com/JBmanu/Bamboom/compare/player-identity-v0.7.0...player-identity-v0.8.0) (2026-12-21)
+
+
+### Features
+
+* **player-identity:** reset the password with a mailed code ([#218](https://github.com/JBmanu/Bamboom/issues/218)) ([025ba77](https://github.com/JBmanu/Bamboom/commit/025ba772134aea75861863d31030d716baee97f1))
+
+
+### Bug Fixes
+
+* **deps:** update npm dependencies (non-major) ([#220](https://github.com/JBmanu/Bamboom/issues/220)) ([a5e8397](https://github.com/JBmanu/Bamboom/commit/a5e8397142f5659b9b713856da312b26f240712e))
+
+## [0.7.0](https://github.com/JBmanu/Bamboom/compare/player-identity-v0.6.0...player-identity-v0.7.0) (2026-12-15)
+
+
+### Features
+
+* **player-identity:** add accounts and sessions ([#215](https://github.com/JBmanu/Bamboom/issues/215)) ([d430370](https://github.com/JBmanu/Bamboom/commit/d430370391f17c21d234bd781414ee42a626288e))
+
 ## [0.6.0](https://github.com/JBmanu/Bamboom/compare/player-identity-v0.5.0...player-identity-v0.6.0) (2026-12-10)
 
 

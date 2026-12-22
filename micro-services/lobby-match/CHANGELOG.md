@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.5.0](https://github.com/JBmanu/Bamboom/compare/lobby-match-v0.4.1...lobby-match-v0.5.0) (2026-12-22)
+
+
+### Features
+
+* **player-identity:** wire the gateway, the introspection and the ip limits ([#230](https://github.com/JBmanu/Bamboom/issues/230)) ([90e8f3b](https://github.com/JBmanu/Bamboom/commit/90e8f3bd1c8bc81e53259302a048884f7063e616))
+
+## [0.4.1](https://github.com/JBmanu/Bamboom/compare/lobby-match-v0.4.0...lobby-match-v0.4.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **deps:** update npm dependencies (non-major) ([#220](https://github.com/JBmanu/Bamboom/issues/220)) ([a5e8397](https://github.com/JBmanu/Bamboom/commit/a5e8397142f5659b9b713856da312b26f240712e))
+
+## [0.4.1](https://github.com/JBmanu/Bamboom/compare/lobby-match-v0.4.0...lobby-match-v0.4.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **deps:** update npm dependencies (non-major) ([#220](https://github.com/JBmanu/Bamboom/issues/220)) ([a5e8397](https://github.com/JBmanu/Bamboom/commit/a5e8397142f5659b9b713856da312b26f240712e))
+
 ## [0.4.0](https://github.com/JBmanu/Bamboom/compare/lobby-match-v0.3.1...lobby-match-v0.4.0) (2026-12-10)
 
 

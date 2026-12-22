@@ -64,9 +64,18 @@ services:
     environment:
       - PUBLIC_ORIGIN=https://localhost:8443
       - MONGODB_URI=mongodb://mongo:27017
+      # From the .env next to this file; without it the service stops at start and says so.
+      - RESET_CODE_SECRET=${PLAYER_IDENTITY_RESET_CODE_SECRET:-}
+      # Always to Mailpit: it keeps every mail, and with .env.mailpit it also sends the chosen ones through Gmail.
+      - SMTP_URL=smtp://mailpit:1025
+      - MAIL_FROM=Bamboom <no-reply@bamboom.test>
+      # nginx and the gateway: see TRUSTED_PROXY_HOPS in micro-services/player-identity/.env.example
+      - TRUSTED_PROXY_HOPS=2
     depends_on:
       mongo:
         condition: service_healthy
+      mailpit:
+        condition: service_started
 
   lobby-match:
     build:
@@ -110,7 +119,7 @@ services:
 
   # -- DATABASE (local only: the deploy uses MongoDB Atlas) --
   mongo:
-    image: mongo:8.0
+    image: mongo:9.0
     ports:
       - "127.0.0.1:27017:27017"
     volumes:
@@ -122,6 +131,19 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+
+  # Keeps every mail at http://localhost:8025. Without .env.mailpit nothing leaves the computer;
+  # with it, the mails for the addresses of MP_SMTP_RELAY_MATCHING also leave through the Gmail of the game.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    env_file:
+      - path: .env.mailpit
+        required: false
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    networks:
+      - bamboom-network
 
 networks:
   bamboom-network:
