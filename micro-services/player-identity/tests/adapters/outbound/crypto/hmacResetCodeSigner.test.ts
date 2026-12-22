@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { createHmacResetCodeSigner } from '../../../../src/adapters/outbound/crypto/hmacResetCodeSigner.ts'
 import { resetCodeHashFrom } from '../../../../src/domain/password-reset/resetCode.ts'
@@ -22,16 +22,16 @@ describe('the HMAC reset code signer', () => {
         expect(createHmacResetCodeSigner(ANOTHER_SECRET).signResetCode(CODE)).not.toBe(HMAC_OF_CODE)
     })
 
-    it('given any code, when the typed code is checked against its own signature, then it matches', () => {
-        fc.assert(
+    it('given any code, when the typed code is checked against its own signature, then it matches', async () => {
+        await fc.assert(
             fc.property(sixDigitCode, (code) => {
                 expect(signer.resetCodeMatches(code, signer.signResetCode(code))).toBe(true)
             }),
         )
     })
 
-    it('given any two different codes, when one is checked against the signature of the other, then it does not match', () => {
-        fc.assert(
+    it('given any two different codes, when one is checked against the signature of the other, then it does not match', async () => {
+        await fc.assert(
             fc.property(sixDigitCode, sixDigitCode, (typedCode, signedCode) => {
                 fc.pre(typedCode !== signedCode)
 
