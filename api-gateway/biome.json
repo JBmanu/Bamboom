@@ -1,7 +1,7 @@
 {
-  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  "extends": ["../biome.base.json"],
-  "files": {
-    "includes": ["src/**/*.ts"]
-  }
+    "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+    "extends": ["../biome.base.json"],
+    "files": {
+        "includes": ["src/**/*.ts", "tests/**/*.ts", "vitest.config.ts"]
+    }
 }
