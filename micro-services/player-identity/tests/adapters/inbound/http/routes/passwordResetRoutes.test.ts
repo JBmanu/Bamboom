@@ -34,6 +34,13 @@ function resetCookieOf(response: request.Response): string | undefined {
     return cookies.find((cookie) => cookie.startsWith(`${PASSWORD_RESET_COOKIE_NAME}=`))
 }
 
+/** Express writes `Expires` from the clock of the computer: two answers a second apart differ only there. */
+const withoutExpires = (setCookieLine: string | undefined) =>
+    setCookieLine
+        ?.split('; ')
+        .filter((part) => !part.startsWith('Expires='))
+        .join('; ')
+
 const askForACode = (app: ReturnType<typeof createPasswordResetApp>['app'], email: string = ADA.email) => request(app).post(IDENTITY_PATHS.resetCodeRequests).send({ email })
 
 const confirmCode = (app: ReturnType<typeof createPasswordResetApp>['app'], code: string, token: string = FIRST_TOKEN) =>
@@ -64,7 +71,7 @@ describe('POST /password-reset/code-requests', () => {
 
         expect(unknownResponse.status).toBe(registeredResponse.status)
         expect(unknownResponse.body).toEqual(registeredResponse.body)
-        expect(resetCookieOf(unknownResponse)).toBe(resetCookieOf(registeredResponse))
+        expect(withoutExpires(resetCookieOf(unknownResponse))).toBe(withoutExpires(resetCookieOf(registeredResponse)))
         expect(registered.mailer.sentMails).toHaveLength(1)
         expect(unknown.mailer.sentMails).toEqual([])
     })
