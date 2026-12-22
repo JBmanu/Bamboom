@@ -1,6 +1,6 @@
 {
   "name": "api-gateway",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Bamboom API gateway: the single entry point behind nginx, forwarding each API to its service",
   "type": "module",
   "main": "dist/main.js",
