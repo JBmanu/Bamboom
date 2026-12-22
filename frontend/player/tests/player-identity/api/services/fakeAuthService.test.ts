@@ -117,7 +117,7 @@ describe('fake adapter: what only the fake does', () => {
         expect(await service.requestResetCode({ email: ADA.email })).toEqual(succeed({ resendAllowedAt: Date.now() + 1_000 }))
     })
 
-    it('when wrong codes blocked a reset, asking again does not renew it until it would have expired', async () => {
+    it('when wrong codes blocked a reset, a new code can be asked as soon as the resend wait is over, and it works', async () => {
         vi.useFakeTimers()
         const service = createFakeAuthService({
             accounts: [ADA],
@@ -126,35 +126,22 @@ describe('fake adapter: what only the fake does', () => {
             resetCodeResendWaitMs: 1_000,
             resetCodeLifetimeMs: 10_000
         })
-        const requestedAt = Date.now()
         await service.requestResetCode({ email: ADA.email })
         await service.confirmResetCode({ code: WRONG_RESET_CODE })
 
-        await vi.advanceTimersByTimeAsync(1_001)
-        expect(await service.requestResetCode({ email: ADA.email })).toEqual(fail(tooManyAttemptsUntil(requestedAt + 10_000)))
-        await vi.advanceTimersByTimeAsync(8_998)
-        expect(await service.requestResetCode({ email: ADA.email })).toEqual(fail(tooManyAttemptsUntil(requestedAt + 10_000)))
-        await vi.advanceTimersByTimeAsync(1)
+        await vi.advanceTimersByTimeAsync(1_000)
         expect(await service.requestResetCode({ email: ADA.email })).toEqual(succeed({ resendAllowedAt: Date.now() + 1_000 }))
         expect(await service.confirmResetCode({ code: RESET_CODE })).toEqual(succeed(undefined))
     })
 
-    it('when a reset is blocked, asking for another email in between does not free it', async () => {
+    it('when a code was asked, asking for another email in between does not end its resend wait', async () => {
         vi.useFakeTimers()
-        const service = createFakeAuthService({
-            accounts: [ADA],
-            maxWrongResetCodes: 1,
-            resetCodeResendWaitMs: 1_000,
-            resetCodeLifetimeMs: 10_000
-        })
+        const service = createFakeAuthService({ accounts: [ADA], resetCodeResendWaitMs: 1_000 })
         const requestedAt = Date.now()
         await service.requestResetCode({ email: ADA.email })
-        await service.confirmResetCode({ code: WRONG_RESET_CODE })
 
         expect(await service.requestResetCode({ email: GRACE.email })).toEqual(succeed({ resendAllowedAt: requestedAt + 1_000 }))
-        await vi.advanceTimersByTimeAsync(1_001)
-
-        expect(await service.requestResetCode({ email: ADA.email })).toEqual(fail(tooManyAttemptsUntil(requestedAt + 10_000)))
+        expect(await service.requestResetCode({ email: ADA.email })).toEqual(fail(tooManyAttemptsUntil(requestedAt + 1_000)))
     })
 
     it('when the Google window is closed, the trip ends cancelled and the next trip works', async () => {
@@ -251,11 +238,11 @@ describe('fake adapter: what only the fake does', () => {
         )
     })
 
-    it('given a reset blocked by wrong codes, when the email asks again at any moment of the block, then the refusal names the end of the code', async () => {
+    it('given a reset blocked by wrong codes, when the email asks again at any moment of the resend wait, then the refusal names the end of the wait', async () => {
         vi.useFakeTimers({ toFake: ['Date'] })
         const lifetimeMs = 10_000
         await fc.assert(
-            fc.asyncProperty(fc.integer({ min: 0, max: lifetimeMs - 1 }), async (elapsedMs) => {
+            fc.asyncProperty(fc.integer({ min: 0, max: 999 }), async (elapsedMs) => {
                 const service = createFakeAuthService({
                     accounts: [ADA],
                     resetCode: RESET_CODE,
@@ -268,7 +255,7 @@ describe('fake adapter: what only the fake does', () => {
                 await service.confirmResetCode({ code: WRONG_RESET_CODE })
                 vi.setSystemTime(requestedAt + elapsedMs)
                 const answer = await service.requestResetCode({ email: ADA.email })
-                expect(answer).toEqual(fail(tooManyAttemptsUntil(requestedAt + lifetimeMs)))
+                expect(answer).toEqual(fail(tooManyAttemptsUntil(requestedAt + 1_000)))
             })
         )
     })

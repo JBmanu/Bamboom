@@ -56,6 +56,20 @@ module.exports = {
             to: { path: '(^|/)node_modules/(@types/)?nodemailer/' },
         },
         {
+            name: 'public-app-never-reaches-the-internal-one',
+            comment: 'The routes for the other services live on their own port: no public file may mount or import them.',
+            severity: 'error',
+            from: { path: '^src/adapters/inbound/http/', pathNot: '^src/adapters/inbound/http/internal/' },
+            to: { path: '^src/adapters/inbound/http/internal/' },
+        },
+        {
+            name: 'internal-app-never-serves-public-routes',
+            comment: 'The internal app shares the plumbing of the public one, never its routes or its app.',
+            severity: 'error',
+            from: { path: '^src/adapters/inbound/http/internal/' },
+            to: { path: '^src/adapters/inbound/http/(routes/|createIdentityApp\\.ts$)' },
+        },
+        {
             name: 'configuration-only-in-composition-root',
             comment: 'Adapters receive their settings as values: only main.ts reads the configuration.',
             severity: 'error',

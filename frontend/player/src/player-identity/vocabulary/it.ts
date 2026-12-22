@@ -92,7 +92,7 @@ export default {
         passwordTooCommon: 'Questa password è troppo facile da indovinare. Scegline una meno comune.',
         resetCodeInvalid: 'Il codice non è corretto.',
         resetCodeExpired: 'Il codice è scaduto. Richiedine uno nuovo.',
-        tooManyAttempts: 'Troppi tentativi per questa email.',
+        tooManyAttempts: 'Troppi tentativi.',
         resetNotConfirmed: 'Conferma il codice prima di scegliere una nuova password.',
         resetProofExpired: 'Il tempo per scegliere la nuova password è scaduto. Ricomincia.',
         googleSignInCancelled: 'Accesso con Google annullato. Riprova quando vuoi.',

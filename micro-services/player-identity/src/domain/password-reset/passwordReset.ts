@@ -11,7 +11,7 @@ import type { ResetTokenHash } from './resetToken.ts'
 export const RESET_CODE_LIFETIME = durationOfMinutes(10)
 /** How long the same email waits before it may ask for another code. */
 export const RESEND_WAIT = durationOfSeconds(60)
-/** Wrong codes allowed: the next one is refused until the code expires, so a new code is needed. */
+/** Wrong codes allowed for one code: the next one is refused until that code expires, yet a new code can be asked after the resend wait. */
 export const WRONG_CODES_ALLOWED = 5
 /** How long a confirmed code lets the person choose a new password. */
 export const RESET_PROOF_LIFETIME = durationOfMinutes(10)
@@ -97,18 +97,17 @@ export function startPasswordReset({ email, accountId, tokenHash, codeHash, now 
     }
 }
 
-/** Five wrong codes block the reset until its code expires: one rule, for checking a code and for asking a new one. */
+/** Five wrong codes block the confirmation of that code until it expires, never the request of a new one. */
 function isBlockedByWrongCodes(reset: RequestedPasswordReset): boolean {
     return reset.wrongCodeCount >= WRONG_CODES_ALLOWED
 }
 
-/** After the resend wait, or when the code expires if wrong codes blocked it: a code lasts longer than the wait. */
+/** After the resend wait, whatever the wrong codes: a new code starts a new count. */
 export function nextCodeRequestAllowedAt(previousReset: PasswordReset): Instant {
-    if (previousReset.phase === passwordResetPhases.requested && isBlockedByWrongCodes(previousReset)) return previousReset.codeExpiresAt
     return addDuration(previousReset.requestedAt, RESEND_WAIT)
 }
 
-/** A new code waits for the latest of: the resend wait, a block by wrong codes, the requests of the hour. */
+/** A new code waits for the later of: the resend wait and the requests of the hour. */
 export function checkCodeRequestAllowed({ previousReset, requestWindow, now }: CodeRequest): Result<void, TooManyAttempts> {
     const hourlyRequests = checkAttemptAllowed(requestWindow, now, REQUEST_RESET_CODE_BY_EMAIL)
     const possibleWaits = [hourlyRequests.ok ? undefined : hourlyRequests.failure.retryAllowedAt, previousReset === undefined ? undefined : nextCodeRequestAllowedAt(previousReset)]
