@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { type ResetCode, type ResetCodeHash, readResetCode } from '../../../src/domain/password-reset/resetCode.ts'
 import { fail, succeed } from '../../../src/domain/shared/errors/result.ts'
@@ -6,8 +6,8 @@ import { fail, succeed } from '../../../src/domain/shared/errors/result.ts'
 const SIX_DIGITS = /^[0-9]{6}$/
 
 describe('ResetCode', () => {
-    it('given any six digits, leading zeros included, when a code is read, then it is a reset code', () => {
-        fc.assert(
+    it('given any six digits, leading zeros included, when a code is read, then it is a reset code', async () => {
+        await fc.assert(
             fc.property(fc.integer({ min: 0, max: 999_999 }), (number) => {
                 const sixDigits = String(number).padStart(6, '0')
                 expect(readResetCode(sixDigits)).toEqual(succeed(sixDigits))
@@ -15,8 +15,8 @@ describe('ResetCode', () => {
         )
     })
 
-    it('given any text that is not six digits, when a code is read, then it is malformed', () => {
-        fc.assert(
+    it('given any text that is not six digits, when a code is read, then it is malformed', async () => {
+        await fc.assert(
             fc.property(
                 fc.string({ unit: 'grapheme', maxLength: 10 }).filter((text) => !SIX_DIGITS.test(text)),
                 (text) => {
