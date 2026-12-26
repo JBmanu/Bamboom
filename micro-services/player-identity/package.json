@@ -18,7 +18,7 @@
     "contract:types": "openapi-typescript contract/openapi.yaml -o src/adapters/inbound/http/contract/identityApiContract.ts"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
+    "@biomejs/biome": "2.6.12",
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.11",
