@@ -32,6 +32,6 @@
   },
   "dependencies": {
     "gsap": "~3.15.1",
-    "motion-v": "~2.14.0"
+    "motion-v": "~2.15.0"
   }
 }
