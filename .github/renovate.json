@@ -20,6 +20,11 @@
   ],
   "packageRules": [
     {
+      "description": "CodeQL extracts Kotlin only below 2.4.30 (CodeQL 2.27.7). Remove once a CodeQL release supports Kotlin 2.5",
+      "matchPackageNames": ["/^org\\.jetbrains\\.kotlin[.:]/"],
+      "allowedVersions": "<2.4.30"
+    },
+    {
       "description": "ts-jest peer range is <7; remove when it supports TypeScript 7",
       "matchPackageNames": ["typescript"],
       "matchUpdateTypes": ["major"],
