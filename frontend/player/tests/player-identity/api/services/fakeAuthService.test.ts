@@ -4,7 +4,7 @@ import { failures, tooManyAttemptsUntil } from '../../../../src/player-identity/
 import { fail, succeed } from '../../../../src/player-identity/errors/result.ts'
 import { describeAuthServiceContract } from '../authServiceContract.ts'
 import { googleSignInStatuses } from '../../../../src/player-identity/api/services/authService.ts'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import {
     ADA,
     ADA_CREDENTIALS,
@@ -222,7 +222,7 @@ describe('fake adapter: what only the fake does', () => {
         vi.useFakeTimers({ toFake: ['Date'] })
         const lockoutMs = 60_000
         await fc.assert(
-            fc.asyncProperty(fc.integer({ min: 0, max: lockoutMs - 1 }), async (elapsedMs) => {
+            fc.property(fc.integer({ min: 0, max: lockoutMs - 1 }), async (elapsedMs) => {
                 const service = createFakeAuthService({
                     accounts: [ADA],
                     maxFailedLogIns: 1,
@@ -242,7 +242,7 @@ describe('fake adapter: what only the fake does', () => {
         vi.useFakeTimers({ toFake: ['Date'] })
         const lifetimeMs = 10_000
         await fc.assert(
-            fc.asyncProperty(fc.integer({ min: 0, max: 999 }), async (elapsedMs) => {
+            fc.property(fc.integer({ min: 0, max: 999 }), async (elapsedMs) => {
                 const service = createFakeAuthService({
                     accounts: [ADA],
                     resetCode: RESET_CODE,

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.9.1](https://github.com/JBmanu/Bamboom/compare/player-identity-v0.9.0...player-identity-v0.9.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **deps:** update dependency mongodb to v8 ([#238](https://github.com/JBmanu/Bamboom/issues/238)) ([09a0e7c](https://github.com/JBmanu/Bamboom/commit/09a0e7c90fb7622976d3f667b8595612c6afb0e3))
+* **deps:** update dependency nodemailer to v11 ([#239](https://github.com/JBmanu/Bamboom/issues/239)) ([35c7891](https://github.com/JBmanu/Bamboom/commit/35c7891411ab569c5348978c2e2be033d1c12609))
+* **deps:** update npm dependencies (non-major) ([#237](https://github.com/JBmanu/Bamboom/issues/237)) ([da1096b](https://github.com/JBmanu/Bamboom/commit/da1096bc7877ac65dc54afb95b2a70fcbbf2b1bb))
+
 ## [0.9.0](https://github.com/JBmanu/Bamboom/compare/player-identity-v0.8.0...player-identity-v0.9.0) (2026-12-22)
 
 

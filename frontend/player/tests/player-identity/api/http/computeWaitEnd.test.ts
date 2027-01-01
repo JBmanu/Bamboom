@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { computeWaitEnd } from '../../../../src/player-identity/api/http/computeWaitEnd.ts'
 
@@ -10,8 +10,8 @@ describe('computeWaitEnd', () => {
         expect(computeWaitEnd('120', RECEIVED_AT)).toBe(RECEIVED_AT + 120_000)
     })
 
-    it('given any whole number of seconds from 1, written as a header or as a number, when the wait end is computed, then it is that many seconds after the answer arrived', () => {
-        fc.assert(
+    it('given any whole number of seconds from 1, written as a header or as a number, when the wait end is computed, then it is that many seconds after the answer arrived', async () => {
+        await fc.assert(
             fc.property(fc.integer({ min: 1, max: ONE_YEAR_IN_SECONDS }), (seconds) => {
                 const expectedWaitEnd = RECEIVED_AT + seconds * 1000
 

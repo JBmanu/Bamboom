@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { type ResetToken, type ResetTokenHash, readResetToken } from '../../../src/domain/password-reset/resetToken.ts'
 import type { SessionToken } from '../../../src/domain/session/sessionToken.ts'
@@ -8,8 +8,8 @@ import { fail, succeed } from '../../../src/domain/shared/errors/result.ts'
 const WELL_FORMED_TOKEN = 'UmVzZXQtdG9rZW4tZm9yLXRoZS1wYXNzd29yZC1yZXM'
 
 describe('ResetToken', () => {
-    it('given any 43 base64url characters, when a token is read from the reset cookie, then it is a reset token', () => {
-        fc.assert(
+    it('given any 43 base64url characters, when a token is read from the reset cookie, then it is a reset token', async () => {
+        await fc.assert(
             fc.property(fc.stringMatching(/^[A-Za-z0-9_-]{43}$/), (token) => {
                 expect(readResetToken(token)).toEqual(succeed(token))
             }),

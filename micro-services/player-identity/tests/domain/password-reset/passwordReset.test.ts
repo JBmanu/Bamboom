@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { accountIdFrom } from '../../../src/domain/account/account.ts'
 import {
@@ -78,12 +78,12 @@ describe('checkCodeRequestAllowed', () => {
         expect(checkCodeRequestAllowed({ previousReset: undefined, requestWindow: undefined, now: instantAt(REQUESTED_AT) })).toEqual(succeed(undefined))
     })
 
-    it('given a code just sent, whatever its wrong codes, at any moment of the next 60 seconds, when another is asked, then it waits for the 60 seconds', () => {
+    it('given a code just sent, whatever its wrong codes, at any moment of the next 60 seconds, when another is asked, then it waits for the 60 seconds', async () => {
         const previousResets = fc.oneof(
             fc.integer({ min: 0, max: 10 }).map((wrongCodeCount) => requestedReset({ wrongCodeCount })),
             fc.constant(confirmedReset(0)),
         )
-        fc.assert(
+        await fc.assert(
             fc.property(previousResets, momentBefore(60 * SECOND), (previousReset, moment) => {
                 expect(checkCodeRequestAllowed({ previousReset, requestWindow: undefined, now: instantAt(moment) })).toEqual(fail(tooManyAttemptsUntil(REQUESTED_AT + 60 * SECOND)))
             }),
@@ -94,8 +94,8 @@ describe('checkCodeRequestAllowed', () => {
         expect(checkCodeRequestAllowed({ previousReset: requestedReset(), requestWindow: undefined, now: instantAt(REQUESTED_AT + 60 * SECOND) })).toEqual(succeed(undefined))
     })
 
-    it('given a code blocked by 5 wrong codes, at any moment from the end of the 60 seconds, when another is asked, then it is allowed without waiting for the expiry', () => {
-        fc.assert(
+    it('given a code blocked by 5 wrong codes, at any moment from the end of the 60 seconds, when another is asked, then it is allowed without waiting for the expiry', async () => {
+        await fc.assert(
             fc.property(momentFrom(60 * SECOND), (moment) => {
                 const blockedReset = requestedReset({ wrongCodeCount: 5 })
 
@@ -110,8 +110,8 @@ describe('checkCodeRequestAllowed', () => {
         expect(checkCodeRequestAllowed({ previousReset: blockedReset, requestWindow: undefined, now: instantAt(REQUESTED_AT + 60 * SECOND) })).toEqual(succeed(undefined))
     })
 
-    it('given the 5 requests of the hour used, with or without a code to wait for, when another is asked, then it waits for the later end', () => {
-        fc.assert(
+    it('given the 5 requests of the hour used, with or without a code to wait for, when another is asked, then it waits for the later end', async () => {
+        await fc.assert(
             fc.property(fc.integer({ min: 1, max: HOUR }), momentBefore(60 * SECOND), fc.boolean(), (hourEndsAfter, moment, isWaitingForResend) => {
                 const requestWindow = { attempts: 5, endsAt: instantAt(REQUESTED_AT + hourEndsAfter) }
                 const previousReset = isWaitingForResend ? requestedReset() : undefined
@@ -140,8 +140,8 @@ describe('checkResetCode', () => {
         })
     })
 
-    it('given fewer than 5 wrong codes, at any moment before the expiry, when a wrong code is checked, then one more wrong code is kept', () => {
-        fc.assert(
+    it('given fewer than 5 wrong codes, at any moment before the expiry, when a wrong code is checked, then one more wrong code is kept', async () => {
+        await fc.assert(
             fc.property(fc.integer({ min: 0, max: 4 }), momentBefore(10 * MINUTE), (wrongCodeCount, moment) => {
                 const reset = requestedReset({ wrongCodeCount })
 
@@ -162,8 +162,8 @@ describe('checkResetCode', () => {
         })
     })
 
-    it('given 5 wrong codes, at any moment before the expiry, when any code is checked, then it waits for the expiry', () => {
-        fc.assert(
+    it('given 5 wrong codes, at any moment before the expiry, when any code is checked, then it waits for the expiry', async () => {
+        await fc.assert(
             fc.property(fc.boolean(), momentBefore(10 * MINUTE), (codeMatches, moment) => {
                 expect(checkResetCode({ reset: requestedReset({ wrongCodeCount: 5 }), codeMatches, now: instantAt(moment) })).toEqual({
                     outcome: 'refused',
@@ -173,8 +173,8 @@ describe('checkResetCode', () => {
         )
     })
 
-    it('given a code that expired, whatever the codes tried before, when any code is checked, then it is told as expired (D6)', () => {
-        fc.assert(
+    it('given a code that expired, whatever the codes tried before, when any code is checked, then it is told as expired (D6)', async () => {
+        await fc.assert(
             fc.property(fc.integer({ min: 0, max: 10 }), fc.boolean(), momentFrom(10 * MINUTE), (wrongCodeCount, codeMatches, moment) => {
                 expect(checkResetCode({ reset: requestedReset({ wrongCodeCount }), codeMatches, now: instantAt(moment) })).toEqual({
                     outcome: 'refused',
@@ -207,9 +207,9 @@ describe('checkNewPasswordAllowed', () => {
         expect(checkNewPasswordAllowed(requestedReset(), instantAt(REQUESTED_AT))).toEqual(fail({ code: 'reset-not-confirmed' }))
     })
 
-    it('given a confirmed reset, at any moment before its proof expires, when a new password is chosen, then the reset allows it', () => {
+    it('given a confirmed reset, at any moment before its proof expires, when a new password is chosen, then the reset allows it', async () => {
         const reset = confirmedReset(2)
-        fc.assert(
+        await fc.assert(
             fc.property(fc.integer({ min: REQUESTED_AT + 2 * MINUTE, max: reset.proofExpiresAt - 1 }), (moment) => {
                 expect(checkNewPasswordAllowed(reset, instantAt(moment))).toEqual(succeed(reset))
             }),

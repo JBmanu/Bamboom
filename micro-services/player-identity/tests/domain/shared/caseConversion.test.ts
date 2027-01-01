@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { type CamelToKebabCase, codesNamed, convertCamelToKebabCase, kebabCaseNamed } from '../../../src/domain/shared/caseConversion.ts'
 
@@ -6,8 +6,8 @@ const lowerCaseWord = fc.stringMatching(/^[a-z][a-z0-9]{0,7}$/)
 const capitalizedWord = fc.stringMatching(/^[A-Z][a-z0-9]{0,7}$/)
 
 describe('convertCamelToKebabCase', () => {
-    it('given any camelCase name, when it is converted, then its words are joined by hyphens, all in lower case', () => {
-        fc.assert(
+    it('given any camelCase name, when it is converted, then its words are joined by hyphens, all in lower case', async () => {
+        await fc.assert(
             fc.property(lowerCaseWord, fc.array(capitalizedWord, { maxLength: 4 }), (firstWord, otherWords) => {
                 const camelCaseName = firstWord + otherWords.join('')
                 const kebabCaseName = [firstWord, ...otherWords.map((word) => word.toLowerCase())].join('-')
