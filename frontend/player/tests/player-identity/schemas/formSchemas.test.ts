@@ -122,7 +122,11 @@ describe('reset code', () => {
         expect(validateInput(formSchemas.codeConfirmation, { code })).toEqual(succeed({ code: code.trim() }))
     })
 
-    it.each(['', '12345', '1234567'])('rejects "%s" for its length', (code) => {
+    it.each(['', '   '])('rejects "%s" as required, like the other fields', (code) => {
+        expect(validateInput(formSchemas.codeConfirmation, { code })).toEqual(invalidField('code', 'required'))
+    })
+
+    it.each(['12345', '1234567'])('rejects "%s" for its length', (code) => {
         expect(validateInput(formSchemas.codeConfirmation, { code })).toEqual(invalidField('code', 'codeLength', { length: 6 }))
     })
 

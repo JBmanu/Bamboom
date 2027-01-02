@@ -1,6 +1,7 @@
 import * as z from 'zod/mini'
 import { validationMessageKeys as messageKeys } from './validationMessageKeys'
 
+const EMAIL_MAX_LENGTH = 254
 const USERNAME_MIN_LENGTH = 3
 const USERNAME_MAX_LENGTH = 20
 const PASSWORD_MIN_LENGTH = 8
@@ -14,7 +15,11 @@ const isNotEmpty = (text: string) => text.length > 0
 const requiredText = z.string({ error: messageKeys.required }).check(z.refine(isNotEmpty, { error: messageKeys.required }))
 const requiredTrimmedText = z.string({ error: messageKeys.required }).check(z.trim(), z.refine(isNotEmpty, { error: messageKeys.required }))
 
-const emailSchema = z.pipe(requiredTrimmedText, z.email({ error: messageKeys.emailInvalid }))
+const emailSchema = z.pipe(
+    requiredTrimmedText.check(z.maxLength(EMAIL_MAX_LENGTH, { error: messageKeys.emailInvalid })),
+    z.email({ error: messageKeys.emailInvalid })
+)
+
 const usernameSchema = requiredTrimmedText.check(
     z.minLength(USERNAME_MIN_LENGTH, { error: messageKeys.usernameTooShort }),
     z.maxLength(USERNAME_MAX_LENGTH, { error: messageKeys.usernameTooLong }),
@@ -27,9 +32,12 @@ const newPasswordSchema = requiredText.check(
     z.maxLength(PASSWORD_MAX_LENGTH, { error: messageKeys.passwordTooLong })
 )
 
-const resetCodeSchema = z
-    .string({ error: messageKeys.required })
-    .check(z.trim(), z.length(RESET_CODE_LENGTH, { error: messageKeys.codeLength }), z.regex(/^\d+$/, { error: messageKeys.codeDigitsOnly }))
+const resetCodeSchema = z.pipe(
+    requiredTrimmedText,
+    z
+        .string({ error: messageKeys.required })
+        .check(z.trim(), z.length(RESET_CODE_LENGTH, { error: messageKeys.codeLength }), z.regex(/^\d+$/, { error: messageKeys.codeDigitsOnly }))
+)
 
 /** The values each form hands over once it is valid (trimmed where the schema trims): `FormValues['logIn']`. */
 export type FormValues = { [Form in keyof typeof formSchemas]: z.output<(typeof formSchemas)[Form]> }

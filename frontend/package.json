@@ -8,6 +8,7 @@
     "common"
   ],
   "scripts": {
+    "dev-player": "npm run dev -w player",
     "demo-player": "npm run dev:identity -w player",
     "install-all": "npm install -w admin && npm install -w player && npm install -w common",
     "lint": "npm run lint -w admin && npm run lint -w player && npm run lint -w common",
@@ -50,7 +51,8 @@
     "vite": "^8.0.0",
     "vite-imagetools": "^12.0.1",
     "vitest": "^5.0.4",
-    "vue-tsc": "^3.0.0"
+    "vue-tsc": "^3.0.0",
+    "yaml": "^2.9.1"
   },
   "overrides": {
     "openapi-typescript": {
