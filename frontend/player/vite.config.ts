@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { coverageConfigDefaults, defineConfig } from 'vitest/config'
+import { configDefaults, coverageConfigDefaults, defineConfig } from 'vitest/config'
 import tailwindcss from '@tailwindcss/vite'
 import { iconsPlugin, imagePipelinePlugin, themeInitPlugin, translationsPlugin } from '@bamboom/common/vite'
 import vue from '@vitejs/plugin-vue'
@@ -7,6 +7,9 @@ import vue from '@vitejs/plugin-vue'
 /** Created once per machine with `mkcert`, never committed. */
 const CERTIFICATE_FILE = new URL('../../certificates/localhost.pem', import.meta.url)
 const CERTIFICATE_KEY_FILE = new URL('../../certificates/localhost-key.pem', import.meta.url)
+
+/** Runs only against the real identity service, with its own config (`vitest.vitest.identity-contract.config.ts`): never in `npm test`. */
+export const IDENTITY_CONTRACT_TEST = 'tests/player-identity/api/http/httpAuthServiceAgainstServer.test.ts'
 
 /** Without the files (CI, a fresh clone) the dev server stays on plain HTTP instead of failing. */
 function readLocalCertificate() {
@@ -41,6 +44,7 @@ export default defineConfig(({ isPreview }) => ({
     },
     test: {
         environment: 'jsdom',
+        exclude: [...configDefaults.exclude, IDENTITY_CONTRACT_TEST],
         globals: true,
         testTimeout: 30_000,
         coverage: {

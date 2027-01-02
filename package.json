@@ -8,7 +8,8 @@
     "docs:dev": "vitepress dev ./docs",
     "docs:build": "vitepress build ./docs",
     "docs:preview": "vitepress preview ./docs",
-    "dev:player": "docker compose up -d --wait mongo mailpit && concurrently --kill-others --names identity,gateway,player --prefix-colors green,blue,magenta \"npm run dev --prefix micro-services/player-identity\" \"npm run dev --prefix api-gateway\" \"npm run dev:identity --prefix frontend -w player\""
+    "dev:player": "docker compose up -d --wait mongo mailpit && concurrently --kill-others --names identity,gateway,player --prefix-colors green,blue,magenta \"npm run dev --prefix micro-services/player-identity\" \"npm run dev --prefix api-gateway\" \"npm run dev:identity --prefix frontend -w player\"",
+    "test:identity-contract": "concurrently --kill-others --success command-contract --names server,contract --prefix-colors green,magenta \"npm run contract-server --prefix micro-services/player-identity\" \"npm run test:identity-contract --prefix frontend -w player\""
   },
   "devDependencies": {
     "@commitlint/cli": "^21.0.0",

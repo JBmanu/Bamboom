@@ -7,7 +7,7 @@ import { IDENTITY_PATHS, SESSION_COOKIE_NAME } from '../../../../support/contrac
 import { expectedProblem } from '../../../../support/expectedProblems.ts'
 import { fakeSessionToken } from '../../../../support/fakeTechnicalPorts.ts'
 import { createPasswordResetTestBed } from '../../../../support/passwordResetTestBed.ts'
-import { attributesOfSetCookie } from '../../../../support/setCookieAttributes.ts'
+import { attributesOfSetCookie, setCookieLineOf } from '../../../../support/setCookieLines.ts'
 import { ADA, ADA_AS_PLAYER, GRACE } from '../../../../support/testIdentities.ts'
 import { DAY, MINUTE, SECOND } from '../../../../support/timeUnits.ts'
 import { validEmail } from '../../../../support/validValues.ts'
@@ -36,12 +36,6 @@ function createAccountAppWithFewAttemptsPerIp() {
 const fromClient = (clientAddress: string) => `${clientAddress}, 172.18.0.5`
 const wrongPassword = { ...adaCredentials, password: 'wrong horse' }
 
-/** The `Set-Cookie` line of the session cookie, if the answer has one. */
-function sessionCookieOf(response: request.Response): string | undefined {
-    const cookies: string[] = [response.headers['set-cookie'] ?? []].flat()
-    return cookies.find((cookie) => cookie.startsWith(`${SESSION_COOKIE_NAME}=`))
-}
-
 /** What the contract asks of the session cookie, whatever its value and lifetime. */
 const SESSION_COOKIE_ATTRIBUTES = ['Path=/', 'HttpOnly', 'Secure', 'SameSite=Strict']
 
@@ -58,7 +52,7 @@ describe('POST /accounts', () => {
 
         expect(response.status).toBe(201)
         expect(response.body).toEqual(ADA_AS_PLAYER)
-        const cookie = sessionCookieOf(response)
+        const cookie = setCookieLineOf(response, SESSION_COOKIE_NAME)
         expect(cookie).toMatch(new RegExp(`^${SESSION_COOKIE_NAME}=${fakeSessionToken(1)};`))
         expect(cookie).toContain(`Max-Age=${SEVEN_DAYS_IN_SECONDS}`)
         expect(attributesOfSetCookie(cookie)).toEqual(expect.arrayContaining(SESSION_COOKIE_ATTRIBUTES))
@@ -88,7 +82,7 @@ describe('POST /accounts', () => {
 
         expect(response.status).toBe(status)
         expect(response.body).toEqual(expectedProblem(code))
-        expect(sessionCookieOf(response)).toBeUndefined()
+        expect(setCookieLineOf(response, SESSION_COOKIE_NAME)).toBeUndefined()
     })
 })
 
@@ -101,7 +95,7 @@ describe('POST /session', () => {
 
         expect(response.status).toBe(200)
         expect(response.body).toEqual(ADA_AS_PLAYER)
-        expect(sessionCookieOf(response)).toMatch(new RegExp(`^${SESSION_COOKIE_NAME}=${fakeSessionToken(1)};`))
+        expect(setCookieLineOf(response, SESSION_COOKIE_NAME)).toMatch(new RegExp(`^${SESSION_COOKIE_NAME}=${fakeSessionToken(1)};`))
     })
 
     it('given a wrong password, when it is sent, then the answer is 401 invalid-credentials and no cookie', async () => {
@@ -114,7 +108,7 @@ describe('POST /session', () => {
 
         expect(response.status).toBe(401)
         expect(response.body).toEqual(expectedProblem('invalid-credentials'))
-        expect(sessionCookieOf(response)).toBeUndefined()
+        expect(setCookieLineOf(response, SESSION_COOKIE_NAME)).toBeUndefined()
     })
 
     it('given a blocked email, when it logs in, then the answer is 429 with the whole seconds to wait in Retry-After', async () => {
@@ -235,7 +229,7 @@ describe('GET /session', () => {
     it('given a cookie set by a registration, when it is sent back, then the new player is signed in', async () => {
         const { app } = createAccountApp()
         const registration = await request(app).post(IDENTITY_PATHS.accounts).send(ADA)
-        const cookie = sessionCookieOf(registration)?.split(';')[0] ?? ''
+        const cookie = setCookieLineOf(registration, SESSION_COOKIE_NAME)?.split(';')[0] ?? ''
 
         const response = await request(app).get(IDENTITY_PATHS.session).set('Cookie', cookie)
 
@@ -266,7 +260,7 @@ describe('DELETE /session', () => {
 
         expect(response.status).toBe(204)
         expect(await testBed.sessions.findSessionByTokenHash(testBed.sessionTokenHasher.hashSessionToken(adasToken))).toBeUndefined()
-        const cookie = sessionCookieOf(response)
+        const cookie = setCookieLineOf(response, SESSION_COOKIE_NAME)
         expect(cookie).toMatch(new RegExp(`^${SESSION_COOKIE_NAME}=;`))
         expect(cookie).toContain('Expires=Thu, 01 Jan 1970')
         expect(attributesOfSetCookie(cookie)).toEqual(expect.arrayContaining(SESSION_COOKIE_ATTRIBUTES))

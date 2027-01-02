@@ -5,7 +5,7 @@ import { IDENTITY_PATHS, PASSWORD_RESET_COOKIE_NAME, PASSWORD_RESET_COOKIE_PATH 
 import { expectedProblem } from '../../../../support/expectedProblems.ts'
 import { fakeResetCode, fakeResetToken, RecordingMailer } from '../../../../support/fakeTechnicalPorts.ts'
 import { createPasswordResetTestBed } from '../../../../support/passwordResetTestBed.ts'
-import { attributesOfSetCookie } from '../../../../support/setCookieAttributes.ts'
+import { attributesOfSetCookie, setCookieLineOf } from '../../../../support/setCookieLines.ts'
 import { ADA } from '../../../../support/testIdentities.ts'
 import { MINUTE, SECOND } from '../../../../support/timeUnits.ts'
 import { validEmail } from '../../../../support/validValues.ts'
@@ -26,12 +26,6 @@ function createPasswordResetApp() {
     const testBed = createPasswordResetTestBed({ mailer, clock: accountTestBed.clock })
     const { app } = createTestIdentityApp(createIdentityRoutesOnTestBed(accountTestBed, testBed))
     return { app, testBed, mailer }
-}
-
-/** The `Set-Cookie` line of the reset cookie, if the answer has one. */
-function resetCookieOf(response: request.Response): string | undefined {
-    const cookies: string[] = [response.headers['set-cookie'] ?? []].flat()
-    return cookies.find((cookie) => cookie.startsWith(`${PASSWORD_RESET_COOKIE_NAME}=`))
 }
 
 /** Express writes `Expires` from the clock of the computer: two answers a second apart differ only there. */
@@ -55,7 +49,7 @@ describe('POST /password-reset/code-requests', () => {
 
         expect(response.status).toBe(202)
         expect(response.body).toEqual({ resendAfterSeconds: 60 })
-        const cookie = resetCookieOf(response)
+        const cookie = setCookieLineOf(response, PASSWORD_RESET_COOKIE_NAME)
         expect(cookie).toMatch(new RegExp(`^${resetCookieWith(FIRST_TOKEN)};`))
         expect(cookie).toContain(`Max-Age=${THIRTY_MINUTES_IN_SECONDS}`)
         expect(attributesOfSetCookie(cookie)).toEqual(expect.arrayContaining(RESET_COOKIE_ATTRIBUTES))
@@ -71,7 +65,7 @@ describe('POST /password-reset/code-requests', () => {
 
         expect(unknownResponse.status).toBe(registeredResponse.status)
         expect(unknownResponse.body).toEqual(registeredResponse.body)
-        expect(withoutExpires(resetCookieOf(unknownResponse))).toBe(withoutExpires(resetCookieOf(registeredResponse)))
+        expect(withoutExpires(setCookieLineOf(unknownResponse, PASSWORD_RESET_COOKIE_NAME))).toBe(withoutExpires(setCookieLineOf(registeredResponse, PASSWORD_RESET_COOKIE_NAME)))
         expect(registered.mailer.sentMails).toHaveLength(1)
         expect(unknown.mailer.sentMails).toEqual([])
     })
@@ -109,7 +103,7 @@ describe('POST /password-reset/code-requests', () => {
         expect(response.status).toBe(429)
         expect(response.body).toEqual(expectedProblem('too-many-attempts'))
         expect(response.headers['retry-after']).toBe('40')
-        expect(resetCookieOf(response)).toBeUndefined()
+        expect(setCookieLineOf(response, PASSWORD_RESET_COOKIE_NAME)).toBeUndefined()
     })
 })
 
@@ -123,7 +117,7 @@ describe('POST /password-reset/code-confirmations', () => {
         const response = await confirmCode(app, FIRST_CODE)
 
         expect(response.status).toBe(204)
-        const cookie = resetCookieOf(response)
+        const cookie = setCookieLineOf(response, PASSWORD_RESET_COOKIE_NAME)
         expect(cookie).toMatch(new RegExp(`^${resetCookieWith(FIRST_TOKEN)};`))
         expect(cookie).toContain(`Max-Age=${THIRTY_MINUTES_IN_SECONDS}`)
         expect(attributesOfSetCookie(cookie)).toEqual(expect.arrayContaining(RESET_COOKIE_ATTRIBUTES))
@@ -198,7 +192,7 @@ describe('PUT /password-reset/password', () => {
         const response = await chooseNewPassword(app)
 
         expect(response.status).toBe(204)
-        const cookie = resetCookieOf(response)
+        const cookie = setCookieLineOf(response, PASSWORD_RESET_COOKIE_NAME)
         expect(cookie).toMatch(new RegExp(`^${PASSWORD_RESET_COOKIE_NAME}=;`))
         expect(cookie).toContain('Expires=Thu, 01 Jan 1970 00:00:00 GMT')
         expect(attributesOfSetCookie(cookie)).toEqual(expect.arrayContaining(RESET_COOKIE_ATTRIBUTES))
@@ -214,7 +208,7 @@ describe('PUT /password-reset/password', () => {
 
         expect(response.status).toBe(409)
         expect(response.body).toEqual(expectedProblem('reset-not-confirmed'))
-        expect(resetCookieOf(response)).toBeUndefined()
+        expect(setCookieLineOf(response, PASSWORD_RESET_COOKIE_NAME)).toBeUndefined()
     })
 
     it('given no reset cookie, when a new password is chosen, then the answer is 410 reset-proof-expired', async () => {
@@ -236,6 +230,6 @@ describe('PUT /password-reset/password', () => {
 
         expect(response.status).toBe(422)
         expect(response.body).toEqual(expectedProblem('password-too-common'))
-        expect(resetCookieOf(response)).toBeUndefined()
+        expect(setCookieLineOf(response, PASSWORD_RESET_COOKIE_NAME)).toBeUndefined()
     })
 })

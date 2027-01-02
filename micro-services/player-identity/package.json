@@ -10,6 +10,7 @@
     "dev": "node --watch --env-file-if-exists=.env src/main.ts",
     "test": "vitest run --coverage",
     "test:watch": "vitest",
+    "contract-server": "node tests/contract-server/contractServer.ts",
     "type-check": "tsc --noEmit",
     "arch": "depcruise --config .dependency-cruiser.cjs src",
     "clean": "rm -rf dist coverage",
