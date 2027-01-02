@@ -23,6 +23,13 @@ export default defineConfig(({ isPreview }) => ({
         imagePipelinePlugin(new URL('./resource/', import.meta.url)),
         translationsPlugin(new URL('./src/', import.meta.url))
     ],
+    '/api': {
+        // The gateway of `npm run dev` in api-gateway, like nginx in compose: the same two proxies in front of the service.
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+        // The browser's address goes on as `X-Forwarded-For`, so the service counts it and not the one of Vite.
+        xfwd: true
+    },
     server: {
         port: 5173,
         strictPort: true,

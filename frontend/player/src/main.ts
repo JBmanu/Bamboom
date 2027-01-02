@@ -3,15 +3,12 @@ import { createPlayerApp } from './app/createPlayerApp'
 import { createDemoAuthService, createHttpAuthService } from './player-identity'
 
 /**
- * `identity` mode talks to the real player-identity service through the proxy of Vite; development and the e2e
- * build use the demo account; a release keeps the default of the app until the gateway is wired (F23).
+ * `npm run dev` and the e2e build use the demo account, so they need no service running.
+ * A release and `identity` mode talk to player-identity through `/api`: nginx, or the proxy of Vite, forwards it to the gateway.
+ * `identity` is checked first because the dev server of Vite counts as `DEV` in every mode.
  */
-function chooseAuthService() {
-    if (import.meta.env.MODE === 'identity') return createHttpAuthService()
-    if (import.meta.env.DEV || import.meta.env.MODE === 'e2e') return createDemoAuthService()
-    return undefined
-}
+const usesDemoAccount = import.meta.env.MODE !== 'identity' && (import.meta.env.DEV || import.meta.env.MODE === 'e2e')
 
-const app = await createPlayerApp({ authService: chooseAuthService() })
+const app = await createPlayerApp({ authService: usesDemoAccount ? createDemoAuthService() : createHttpAuthService() })
 
 app.mount('#app')
