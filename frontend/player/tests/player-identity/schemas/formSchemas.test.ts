@@ -167,13 +167,40 @@ function verdictOn<Field extends string>(result: Result<unknown, ValidationFailu
     return result.ok ? ACCEPTED : result.failure.fieldMessages[field]
 }
 
-const verdictOnEmail = (email: string) => verdictOn(validateInput(formSchemas.codeRequest, { email }), 'email')
-const verdictOnUsername = (username: string) => verdictOn(validateInput(formSchemas.googleProfile, { username }), 'username')
-const verdictOnNewPassword = (password: string) => verdictOn(validateInput(formSchemas.passwordReset, { password }), 'password')
-const verdictOnTypedPassword = (password: string) => verdictOn(validateInput(formSchemas.logIn, { email: ADA.email, password }), 'password')
-const verdictOnResetCode = (code: string) => verdictOn(validateInput(formSchemas.codeConfirmation, { code }), 'code')
+const formVerdictOnEmail = (email: string) => verdictOn(validateInput(formSchemas.codeRequest, { email }), 'email')
+const formVerdictOnUsername = (username: string) => verdictOn(validateInput(formSchemas.googleProfile, { username }), 'username')
+const formVerdictOnNewPassword = (password: string) => verdictOn(validateInput(formSchemas.passwordReset, { password }), 'password')
+const formVerdictOnTypedPassword = (password: string) => verdictOn(validateInput(formSchemas.logIn, { email: ADA.email, password }), 'password')
+const formVerdictOnResetCode = (code: string) => verdictOn(validateInput(formSchemas.codeConfirmation, { code }), 'code')
 
 const countCodePoints = (text: string) => [...text].length
+
+/** What the contract answers for a username: spaces trimmed, then required, the lengths in code points and the characters, in this order. */
+function contractVerdictOnUsername(username: string) {
+    const trimmed = username.trim()
+    const length = countCodePoints(trimmed)
+    if (trimmed === '') return messageOf('required')
+    if (length < USERNAME_MINIMUM) return messageOf('usernameTooShort', { minimum: USERNAME_MINIMUM })
+    if (length > USERNAME_MAXIMUM) return messageOf('usernameTooLong', { maximum: USERNAME_MAXIMUM })
+    return USERNAME_PATTERN.test(trimmed) ? ACCEPTED : messageOf('usernameCharacters')
+}
+
+/** What the contract answers for a new password: never trimmed, only its length in code points counts. */
+function contractVerdictOnNewPassword(password: string) {
+    const length = countCodePoints(password)
+    if (length < NEW_PASSWORD_MINIMUM) return messageOf('passwordTooShort', { minimum: NEW_PASSWORD_MINIMUM })
+    if (length > NEW_PASSWORD_MAXIMUM) return messageOf('passwordTooLong', { maximum: NEW_PASSWORD_MAXIMUM })
+    return ACCEPTED
+}
+
+/** What the contract answers for a reset code: spaces trimmed, then required, the exact length and the digits, in this order. */
+function contractVerdictOnResetCode(code: string) {
+    const trimmed = code.trim()
+    const length = countCodePoints(trimmed)
+    if (trimmed === '') return messageOf('required')
+    if (length < RESET_CODE_MINIMUM || length > RESET_CODE_MAXIMUM) return messageOf('codeLength', { length: RESET_CODE_MAXIMUM })
+    return RESET_CODE_PATTERN.test(trimmed) ? ACCEPTED : messageOf('codeDigitsOnly')
+}
 
 /**
  * Texts of allowed characters only, and the same texts with one wrong character put in:
@@ -197,11 +224,11 @@ const emailOfLength = (length: number) => 'a'.repeat(length - EMAIL_DOMAIN.lengt
 describe('the form rules against the identity contract', () => {
     describe('email', () => {
         it('given the longest email the contract allows, when it is checked, then it is accepted', () => {
-            expect(verdictOnEmail(emailOfLength(EMAIL_MAXIMUM))).toBe(ACCEPTED)
+            expect(formVerdictOnEmail(emailOfLength(EMAIL_MAXIMUM))).toBe(ACCEPTED)
         })
 
         it('given an email one character longer than the contract allows, when it is checked, then it is refused as not an email', () => {
-            expect(verdictOnEmail(emailOfLength(EMAIL_MAXIMUM + 1))).toMatchObject({ key: messageOf('emailInvalid').key })
+            expect(formVerdictOnEmail(emailOfLength(EMAIL_MAXIMUM + 1))).toMatchObject({ key: messageOf('emailInvalid').key })
         })
     })
 
@@ -210,20 +237,7 @@ describe('the form rules against the identity contract', () => {
             const usernames = charactersAround(fc.constantFrom('a', 'Z', '7', '_'), fc.constantFrom('-', ' ', 'à', EMOJI), USERNAME_MAXIMUM + 2)
             await fc.assert(
                 fc.property(usernames, (username) => {
-                    const trimmed = username.trim()
-                    const length = countCodePoints(trimmed)
-                    const expected =
-                        trimmed === ''
-                            ? messageOf('required')
-                            : length < USERNAME_MINIMUM
-                              ? messageOf('usernameTooShort', { minimum: USERNAME_MINIMUM })
-                              : length > USERNAME_MAXIMUM
-                                ? messageOf('usernameTooLong', { maximum: USERNAME_MAXIMUM })
-                                : USERNAME_PATTERN.test(trimmed)
-                                  ? ACCEPTED
-                                  : messageOf('usernameCharacters')
-
-                    expect(verdictOnUsername(username)).toEqual(expected)
+                    expect(formVerdictOnUsername(username)).toEqual(contractVerdictOnUsername(username))
                 }),
                 THOROUGH
             )
@@ -234,34 +248,26 @@ describe('the form rules against the identity contract', () => {
         it('given any password, when it is chosen, then it is accepted exactly when its code points are within the limits of the contract', async () => {
             await fc.assert(
                 fc.property(textOfAnyCharacters(NEW_PASSWORD_MAXIMUM + 2), (password) => {
-                    const length = countCodePoints(password)
-                    const expected =
-                        length < NEW_PASSWORD_MINIMUM
-                            ? messageOf('passwordTooShort', { minimum: NEW_PASSWORD_MINIMUM })
-                            : length > NEW_PASSWORD_MAXIMUM
-                              ? messageOf('passwordTooLong', { maximum: NEW_PASSWORD_MAXIMUM })
-                              : ACCEPTED
-
-                    expect(verdictOnNewPassword(password)).toEqual(expected)
+                    expect(formVerdictOnNewPassword(password)).toEqual(contractVerdictOnNewPassword(password))
                 }),
                 THOROUGH
             )
         })
 
         it('given a password of emoji one short of the minimum, when it is chosen, then it is refused as too short', () => {
-            expect(verdictOnNewPassword(EMOJI.repeat(NEW_PASSWORD_MINIMUM - 1))).toEqual(
+            expect(formVerdictOnNewPassword(EMOJI.repeat(NEW_PASSWORD_MINIMUM - 1))).toEqual(
                 messageOf('passwordTooShort', { minimum: NEW_PASSWORD_MINIMUM })
             )
         })
 
         it('given a password of emoji as long as the maximum, when it is chosen, then it is accepted', () => {
-            expect(verdictOnNewPassword(EMOJI.repeat(NEW_PASSWORD_MAXIMUM))).toBe(ACCEPTED)
+            expect(formVerdictOnNewPassword(EMOJI.repeat(NEW_PASSWORD_MAXIMUM))).toBe(ACCEPTED)
         })
     })
 
     describe('typed password', () => {
         it('given the shortest password the contract allows at the log-in, when it is typed, then it is accepted', () => {
-            expect(verdictOnTypedPassword(EMOJI.repeat(TYPED_PASSWORD_MINIMUM))).toBe(ACCEPTED)
+            expect(formVerdictOnTypedPassword(EMOJI.repeat(TYPED_PASSWORD_MINIMUM))).toBe(ACCEPTED)
         })
     })
 
@@ -270,18 +276,7 @@ describe('the form rules against the identity contract', () => {
             const codes = charactersAround(fc.constantFrom('0', '5', '9'), fc.constantFrom('a', ' ', '١', EMOJI), RESET_CODE_MAXIMUM + 1)
             await fc.assert(
                 fc.property(codes, (code) => {
-                    const trimmed = code.trim()
-                    const length = countCodePoints(trimmed)
-                    const expected =
-                        trimmed === ''
-                            ? messageOf('required')
-                            : length < RESET_CODE_MINIMUM || length > RESET_CODE_MAXIMUM
-                              ? messageOf('codeLength', { length: RESET_CODE_MAXIMUM })
-                              : RESET_CODE_PATTERN.test(trimmed)
-                                ? ACCEPTED
-                                : messageOf('codeDigitsOnly')
-
-                    expect(verdictOnResetCode(code)).toEqual(expected)
+                    expect(formVerdictOnResetCode(code)).toEqual(contractVerdictOnResetCode(code))
                 }),
                 THOROUGH
             )
