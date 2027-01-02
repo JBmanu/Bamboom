@@ -168,7 +168,8 @@ export function createFakeAuthService({
 
         setNewPassword: ({ password }) =>
             answer(() => {
-                if (pendingReset?.confirmedAt === undefined) return fail(failures.resetNotConfirmed)
+                if (pendingReset === undefined) return fail(failures.resetProofExpired)
+                if (pendingReset.confirmedAt === undefined) return fail(failures.resetNotConfirmed)
                 if (Date.now() - pendingReset.confirmedAt > resetProofLifetimeMs) return fail(failures.resetProofExpired)
                 if (isCommonPassword(password)) return fail(failures.passwordTooCommon)
                 const account = findAccountByEmail(pendingReset.email)

@@ -43,8 +43,8 @@ export function createHttpGoogleProfileMethods(
             return fail(readFailure(answer.value, { failures: [] }))
         },
 
-        async completeGoogleProfile(googleProfile) {
-            const answer = await sendIdentityRequest(connection, { method: 'POST', path: '/google/pending-profile/completion', body: googleProfile })
+        async completeGoogleProfile({ username }) {
+            const answer = await sendIdentityRequest(connection, { method: 'POST', path: '/google/pending-profile/completion', body: { username } })
             if (!answer.ok) return answer
 
             const player = answer.value.status === 201 ? readPlayer(answer.value.body) : undefined

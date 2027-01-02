@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Player identity API
-  version: 0.3.1
+  version: 0.3.2
   description: |
     The HTTP contract of the player-identity service. The service owns it; the player frontend checks itself against it.
     Failures are told apart by their `code`, never by the HTTP status: several codes share a status.
@@ -293,7 +293,7 @@ paths:
         '403':
           $ref: '#/components/responses/CrossSiteRequest'
         '409':
-          description: No confirmed reset is in progress.
+          description: The code of the reset in progress is not confirmed yet.
           content:
             application/problem+json:
               schema:
@@ -305,7 +305,7 @@ paths:
                       code:
                         const: reset-not-confirmed
         '410':
-          description: The time to choose a new password is over.
+          description: No reset is in progress any more, or the time to choose a new password is over.
           content:
             application/problem+json:
               schema:

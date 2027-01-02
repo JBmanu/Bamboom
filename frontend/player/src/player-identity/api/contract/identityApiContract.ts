@@ -574,7 +574,7 @@ export interface operations {
             };
             400: components["responses"]["RejectedBody"];
             403: components["responses"]["CrossSiteRequest"];
-            /** @description No confirmed reset is in progress. */
+            /** @description The code of the reset in progress is not confirmed yet. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -586,7 +586,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The time to choose a new password is over. */
+            /** @description No reset is in progress any more, or the time to choose a new password is over. */
             410: {
                 headers: {
                     [name: string]: unknown;

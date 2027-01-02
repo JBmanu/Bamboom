@@ -16,8 +16,8 @@ export function createHttpPasswordResetMethods(
     connection: IdentityConnection
 ): Pick<AuthService, 'requestResetCode' | 'confirmResetCode' | 'setNewPassword'> {
     return {
-        async requestResetCode(codeRequest) {
-            const answer = await sendIdentityRequest(connection, { method: 'POST', path: '/password-reset/code-requests', body: codeRequest })
+        async requestResetCode({ email }) {
+            const answer = await sendIdentityRequest(connection, { method: 'POST', path: '/password-reset/code-requests', body: { email } })
             if (!answer.ok) return answer
             const resendAllowedAt =
                 answer.value.status === 202 ? computeWaitEnd(readResendAfterSeconds(answer.value.body), answer.value.receivedAt) : undefined
@@ -25,11 +25,11 @@ export function createHttpPasswordResetMethods(
             return fail(readFailure(answer.value, { failures: [failures.tooManyAttempts] }))
         },
 
-        async confirmResetCode(codeConfirmation) {
+        async confirmResetCode({ code }) {
             const answer = await sendIdentityRequest(connection, {
                 method: 'POST',
                 path: '/password-reset/code-confirmations',
-                body: codeConfirmation
+                body: { code }
             })
             if (!answer.ok) return answer
             if (answer.value.status === 204) return succeed(undefined)
@@ -40,8 +40,8 @@ export function createHttpPasswordResetMethods(
             )
         },
 
-        async setNewPassword(newPassword) {
-            const answer = await sendIdentityRequest(connection, { method: 'PUT', path: '/password-reset/password', body: newPassword })
+        async setNewPassword({ password }) {
+            const answer = await sendIdentityRequest(connection, { method: 'PUT', path: '/password-reset/password', body: { password } })
             if (!answer.ok) return answer
             if (answer.value.status === 204) return succeed(undefined)
 

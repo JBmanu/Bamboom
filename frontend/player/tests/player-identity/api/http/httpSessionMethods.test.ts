@@ -46,7 +46,8 @@ describe('createHttpSessionMethods', () => {
     })
 
     describe('logIn', () => {
-        it('given the right credentials, when the person logs in, then the server receives them and answers with the player', async () => {
+        it('given the right credentials among other values, when the person logs in, then the server receives only the credentials and answers with the player', async () => {
+            const valuesWithMoreThanCredentials = { ...ADA_CREDENTIALS, username: ADA.username }
             let receivedCredentials: unknown
             identityApiServer.use(
                 identityApi.post('/session', async ({ request, response }) => {
@@ -55,7 +56,7 @@ describe('createHttpSessionMethods', () => {
                 })
             )
 
-            expect(await service.logIn(ADA_CREDENTIALS)).toEqual(succeed(ADA_PLAYER))
+            expect(await service.logIn(valuesWithMoreThanCredentials)).toEqual(succeed(ADA_PLAYER))
             expect(receivedCredentials).toEqual(ADA_CREDENTIALS)
         })
 

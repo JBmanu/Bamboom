@@ -25,10 +25,8 @@ const newPasswordLabel = 'New password'
 
 async function openPage({ authService = createFakeAuthService({ accounts: [ADA], resetCode: RESET_CODE }), confirmsOnServer = true } = {}) {
     const { container, app, router } = await mountPlayer(FORGOT_PASSWORD_PATH, { authService })
-    if (confirmsOnServer) {
-        await authService.requestResetCode({ email: ADA.email })
-        await authService.confirmResetCode({ code: RESET_CODE })
-    }
+    await authService.requestResetCode({ email: ADA.email })
+    if (confirmsOnServer) await authService.confirmResetCode({ code: RESET_CODE })
     await openNewPasswordPage(app, ADA.email)
     return { container, app, router }
 }
@@ -160,6 +158,11 @@ describe('NewPasswordView', () => {
     describe('NewPasswordView: a reset that cannot be finished', () => {
         it.each([
             [
+                'the server has not confirmed the code',
+                'Confirm the code before choosing a new password.',
+                () => openPage({ confirmsOnServer: false })
+            ],
+            [
                 'the proof has expired',
                 'The time to choose a new password has run out. Start again.',
                 async () => {
@@ -169,8 +172,7 @@ describe('NewPasswordView', () => {
                     vi.setSystemTime(Date.now() + 1_001)
                     return page
                 }
-            ],
-            ['the server does not remember the code', 'Confirm the code before choosing a new password.', () => openPage({ confirmsOnServer: false })]
+            ]
         ])('when %s, the banner says it and offers to start again', async (_situation, message, openPageInThatSituation) => {
             const { container } = await openPageInThatSituation()
 

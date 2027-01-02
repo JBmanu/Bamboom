@@ -93,7 +93,18 @@ async function startContractServer(port: number) {
         }
         currentApp(incoming, outgoing)
     })
-    await new Promise<void>((resolve) => server.listen(port, '127.0.0.1', resolve))
+    try {
+        await new Promise<void>((resolve, reject) => {
+            server.once('error', reject)
+            server.listen(port, '127.0.0.1', resolve)
+        })
+    } catch (error) {
+        await connection.value.disconnect()
+        await mongod.stop()
+        // A port already taken is almost always a contract server left running: say so instead of a bare EADDRINUSE.
+        const portIsTaken = (error as NodeJS.ErrnoException).code === 'EADDRINUSE'
+        throw portIsTaken ? new Error(`port ${port} is taken: stop the contract server still running, or choose another CONTRACT_SERVER_PORT`) : error
+    }
 
     return {
         url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,

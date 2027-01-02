@@ -324,12 +324,12 @@ export function describeAuthServiceContract(adapterName: string, createService: 
                 expect(await service.logIn({ email: ADA.email, password: NEW_PASSWORD })).toEqual(succeed(ADA_PLAYER))
             })
 
-            it('lets a confirmed reset be used only once', async () => {
+            it('lets a confirmed reset be used only once: after it, the time to choose a password is over', async () => {
                 await service.requestResetCode({ email: ADA.email })
                 await service.confirmResetCode({ code: RESET_CODE })
                 await service.setNewPassword({ password: NEW_PASSWORD })
 
-                expect(await service.setNewPassword({ password: OTHER_NEW_PASSWORD })).toEqual(fail(failures.resetNotConfirmed))
+                expect(await service.setNewPassword({ password: OTHER_NEW_PASSWORD })).toEqual(fail(failures.resetProofExpired))
             })
 
             it('given a confirmed reset, when a common password is chosen, then it is refused and the reset can still be finished', async () => {

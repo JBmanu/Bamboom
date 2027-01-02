@@ -21,11 +21,11 @@ export function createHttpSessionMethods(connection: IdentityConnection): Pick<A
             return fail(readFailure(answer.value, { failures: [] }))
         },
 
-        async logIn(credentials) {
+        async logIn({ email, password }) {
             const answer = await sendIdentityRequest(connection, {
                 method: 'POST',
                 path: '/session',
-                body: credentials
+                body: { email, password }
             })
             if (!answer.ok) return answer
             const player = answer.value.status === 200 ? readPlayer(answer.value.body) : undefined
@@ -44,8 +44,8 @@ export function createHttpSessionMethods(connection: IdentityConnection): Pick<A
             return fail(readFailure(answer.value, { failures: [] }))
         },
 
-        async register(registration) {
-            const answer = await sendIdentityRequest(connection, { method: 'POST', path: '/accounts', body: registration })
+        async register({ username, email, password }) {
+            const answer = await sendIdentityRequest(connection, { method: 'POST', path: '/accounts', body: { username, email, password } })
             if (!answer.ok) return answer
             const player = answer.value.status === 201 ? readPlayer(answer.value.body) : undefined
             if (player !== undefined) return succeed(player)
