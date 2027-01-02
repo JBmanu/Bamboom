@@ -2,16 +2,18 @@
   "name": "bamboom-monorepo",
   "version": "0.0.1",
   "private": true,
-  "description": "Bamboom monorepo — root package for git hooks and commit linting only",
+  "description": "Bamboom monorepo — root package for git hooks, commit linting, docs and starting the services for development",
   "scripts": {
     "prepare": "husky",
     "docs:dev": "vitepress dev ./docs",
     "docs:build": "vitepress build ./docs",
-    "docs:preview": "vitepress preview ./docs"
+    "docs:preview": "vitepress preview ./docs",
+    "dev:player": "docker compose up -d --wait mongo mailpit && concurrently --kill-others --names identity,gateway,player --prefix-colors green,blue,magenta \"npm run dev --prefix micro-services/player-identity\" \"npm run dev --prefix api-gateway\" \"npm run dev:identity --prefix frontend -w player\""
   },
   "devDependencies": {
     "@commitlint/cli": "^21.0.0",
     "@commitlint/config-conventional": "^21.0.0",
+    "concurrently": "^10.1.0",
     "husky": "^9.1.0",
     "lint-staged": "^17.0.0",
     "vitepress": "^2.0.0-alpha.20"
