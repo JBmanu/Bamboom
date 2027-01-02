@@ -32,11 +32,9 @@ const newPasswordSchema = requiredText.check(
     z.maxLength(PASSWORD_MAX_LENGTH, { error: messageKeys.passwordTooLong })
 )
 
-const resetCodeSchema = z.pipe(
-    requiredTrimmedText,
-    z
-        .string({ error: messageKeys.required })
-        .check(z.trim(), z.length(RESET_CODE_LENGTH, { error: messageKeys.codeLength }), z.regex(/^\d+$/, { error: messageKeys.codeDigitsOnly }))
+const resetCodeSchema = requiredTrimmedText.check(
+    z.length(RESET_CODE_LENGTH, { error: messageKeys.codeLength }),
+    z.regex(/^\d+$/, { error: messageKeys.codeDigitsOnly })
 )
 
 /** The values each form hands over once it is valid (trimmed where the schema trims): `FormValues['logIn']`. */
