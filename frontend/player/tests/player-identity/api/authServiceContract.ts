@@ -341,7 +341,7 @@ export function describeAuthServiceContract(adapterName: string, createService: 
             })
         })
 
-        describe('Google sign-in', () => {
+        describe('Google profile, when nothing is pending', () => {
             it('when nothing is pending, completing the profile ends with a session expired', async () => {
                 expect(await service.completeGoogleProfile({ username: ADA_FROM_GOOGLE.username })).toEqual(fail(failures.sessionExpired))
             })
@@ -350,68 +350,82 @@ export function describeAuthServiceContract(adapterName: string, createService: 
                 expect(await service.fetchPendingGoogleProfile()).toEqual(succeed(undefined))
             })
 
-            it('when Google brings an email with no account, the person has a profile to complete holding that email', async () => {
-                expect(await service.continueWithGoogle()).toEqual(succeed({ status: googleSignInStatuses.profileToComplete }))
-                expect(await service.fetchPendingGoogleProfile()).toEqual(succeed({ email: ADA_FROM_GOOGLE.email }))
-            })
-
-            it('when Google brings the email of an existing account, the person is signed in as that account', async () => {
-                await service.register({
-                    username: ADA_FROM_GOOGLE.username,
-                    email: ADA_FROM_GOOGLE.email,
-                    password: ADA.password
-                })
-                await service.logOut()
-
-                const knownPlayer = { username: ADA_FROM_GOOGLE.username, email: ADA_FROM_GOOGLE.email }
-                expect(await service.continueWithGoogle()).toEqual(
-                    succeed({
-                        status: googleSignInStatuses.signedIn,
-                        player: knownPlayer
-                    })
-                )
-                expect(await service.fetchCurrentPlayer()).toEqual(succeed(knownPlayer))
-            })
-
-            it('when the person chooses a free nickname, they are signed in and nothing is left pending', async () => {
-                await service.continueWithGoogle()
-                const completed = await service.completeGoogleProfile({ username: ADA_FROM_GOOGLE.username })
-                const googlePlayer = { username: ADA_FROM_GOOGLE.username, email: ADA_FROM_GOOGLE.email }
-
-                expect(completed).toEqual(succeed(googlePlayer))
-                expect(await service.fetchCurrentPlayer()).toEqual(succeed(googlePlayer))
-                expect(await service.fetchPendingGoogleProfile()).toEqual(succeed(undefined))
-            })
-
-            it('when the nickname is taken, even with other letter case, the profile stays pending so another one can be tried', async () => {
-                await service.continueWithGoogle()
-                const refused = await service.completeGoogleProfile({ username: ADA.username.toUpperCase() })
-
-                expect(refused).toEqual(fail(failures.usernameAlreadyTaken))
-                expect(await service.fetchPendingGoogleProfile()).toEqual(succeed({ email: ADA_FROM_GOOGLE.email }))
-                expect(await service.completeGoogleProfile({ username: ADA_FROM_GOOGLE.username })).toEqual(succeed(ADA_FROM_GOOGLE))
-            })
-
-            it('when the person cancels the pending profile, nothing is left pending and completing it is refused', async () => {
-                await service.continueWithGoogle()
-
-                expect(await service.fetchPendingGoogleProfile()).toEqual(succeed({ email: ADA_FROM_GOOGLE.email }))
-                expect(await service.cancelGoogleProfile()).toEqual(succeed(undefined))
-                expect(await service.fetchPendingGoogleProfile()).toEqual(succeed(undefined))
-                expect(await service.completeGoogleProfile({ username: ADA_FROM_GOOGLE.username })).toEqual(fail(failures.sessionExpired))
-            })
-
             it('when nothing is pending, cancelling is not a failure', async () => {
                 expect(await service.cancelGoogleProfile()).toEqual(succeed(undefined))
             })
+        })
+    })
+}
 
-            it('when an account was created through Google, logging in with a password is refused', async () => {
-                await service.continueWithGoogle()
-                expect(await service.completeGoogleProfile({ username: ADA_FROM_GOOGLE.username })).toEqual(succeed(ADA_FROM_GOOGLE))
+/**
+ * The trip to Google and the profile it leaves pending: the fake does it now, the HTTP adapter from the day the server
+ * signs in with Google (F26). Kept apart so that adapter can run the contract above without these cases.
+ */
+export function describeGoogleSignInContract(adapterName: string, createService: (fixtures: ContractFixtures) => AuthService) {
+    describe(`AuthService contract, Google sign-in: ${adapterName}`, () => {
+        let service: AuthService
 
-                await service.logOut()
-                expect(await service.logIn(GRACE_CREDENTIALS)).toEqual(fail(failures.invalidCredentials))
+        beforeEach(() => {
+            service = createService({ account: { ...ADA }, resetCode: RESET_CODE, googleEmail: ADA_FROM_GOOGLE.email })
+        })
+
+        it('when Google brings an email with no account, the person has a profile to complete holding that email', async () => {
+            expect(await service.continueWithGoogle()).toEqual(succeed({ status: googleSignInStatuses.profileToComplete }))
+            expect(await service.fetchPendingGoogleProfile()).toEqual(succeed({ email: ADA_FROM_GOOGLE.email }))
+        })
+
+        it('when Google brings the email of an existing account, the person is signed in as that account', async () => {
+            await service.register({
+                username: ADA_FROM_GOOGLE.username,
+                email: ADA_FROM_GOOGLE.email,
+                password: ADA.password
             })
+            await service.logOut()
+
+            const knownPlayer = { username: ADA_FROM_GOOGLE.username, email: ADA_FROM_GOOGLE.email }
+            expect(await service.continueWithGoogle()).toEqual(
+                succeed({
+                    status: googleSignInStatuses.signedIn,
+                    player: knownPlayer
+                })
+            )
+            expect(await service.fetchCurrentPlayer()).toEqual(succeed(knownPlayer))
+        })
+
+        it('when the person chooses a free nickname, they are signed in and nothing is left pending', async () => {
+            await service.continueWithGoogle()
+            const completed = await service.completeGoogleProfile({ username: ADA_FROM_GOOGLE.username })
+            const googlePlayer = { username: ADA_FROM_GOOGLE.username, email: ADA_FROM_GOOGLE.email }
+
+            expect(completed).toEqual(succeed(googlePlayer))
+            expect(await service.fetchCurrentPlayer()).toEqual(succeed(googlePlayer))
+            expect(await service.fetchPendingGoogleProfile()).toEqual(succeed(undefined))
+        })
+
+        it('when the nickname is taken, even with other letter case, the profile stays pending so another one can be tried', async () => {
+            await service.continueWithGoogle()
+            const refused = await service.completeGoogleProfile({ username: ADA.username.toUpperCase() })
+
+            expect(refused).toEqual(fail(failures.usernameAlreadyTaken))
+            expect(await service.fetchPendingGoogleProfile()).toEqual(succeed({ email: ADA_FROM_GOOGLE.email }))
+            expect(await service.completeGoogleProfile({ username: ADA_FROM_GOOGLE.username })).toEqual(succeed(ADA_FROM_GOOGLE))
+        })
+
+        it('when the person cancels the pending profile, nothing is left pending and completing it is refused', async () => {
+            await service.continueWithGoogle()
+
+            expect(await service.fetchPendingGoogleProfile()).toEqual(succeed({ email: ADA_FROM_GOOGLE.email }))
+            expect(await service.cancelGoogleProfile()).toEqual(succeed(undefined))
+            expect(await service.fetchPendingGoogleProfile()).toEqual(succeed(undefined))
+            expect(await service.completeGoogleProfile({ username: ADA_FROM_GOOGLE.username })).toEqual(fail(failures.sessionExpired))
+        })
+
+        it('when an account was created through Google, logging in with a password is refused', async () => {
+            await service.continueWithGoogle()
+            expect(await service.completeGoogleProfile({ username: ADA_FROM_GOOGLE.username })).toEqual(succeed(ADA_FROM_GOOGLE))
+
+            await service.logOut()
+            expect(await service.logIn(GRACE_CREDENTIALS)).toEqual(fail(failures.invalidCredentials))
         })
     })
 }

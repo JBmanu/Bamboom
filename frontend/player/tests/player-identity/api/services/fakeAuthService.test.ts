@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createFakeAuthService } from '../../../../src/player-identity/api/services/fakeAuthService.ts'
 import { failures, tooManyAttemptsUntil } from '../../../../src/player-identity/errors/failures.ts'
 import { fail, succeed } from '../../../../src/player-identity/errors/result.ts'
-import { describeAuthServiceContract } from '../authServiceContract.ts'
 import { googleSignInStatuses } from '../../../../src/player-identity/api/services/authService.ts'
+import { type ContractFixtures, describeAuthServiceContract, describeGoogleSignInContract } from '../authServiceContract.ts'
 import * as fc from 'fast-check'
 import {
     ADA,
@@ -17,13 +17,15 @@ import {
     WRONG_RESET_CODE
 } from '../../../utils/testAccounts.ts'
 
-describeAuthServiceContract('fake adapter', (fixtures) =>
+const createFakeFromFixtures = (fixtures: ContractFixtures) =>
     createFakeAuthService({
         accounts: [fixtures.account],
         resetCode: fixtures.resetCode,
         googleEmail: fixtures.googleEmail
     })
-)
+
+describeAuthServiceContract('fake adapter', createFakeFromFixtures)
+describeGoogleSignInContract('fake adapter', createFakeFromFixtures)
 
 describe('fake adapter: what only the fake does', () => {
     afterEach(() => {
