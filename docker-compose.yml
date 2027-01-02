@@ -1,6 +1,12 @@
+# Profiles:
+# - no profile: only mongo and mailpit, what `npm run dev:player` needs;
+# - `player`: the chain of the player as in production, https://localhost:8443 → nginx → gateway → player-identity;
+# - `full`: everything, with the admin and the services that have no API yet.
+# docker compose --profile player up -d --build --wait
 services:
   # -- FRONTEND --
   admin:
+    profiles: [full]
     build:
       context: ./frontend
       dockerfile: Dockerfile
@@ -11,66 +17,95 @@ services:
       - "5174:80"
     networks:
       - bamboom-network
-    depends_on:
-      - api-gateway
 
   player:
+    profiles: [player, full]
     build:
       context: ./frontend
       dockerfile: Dockerfile
       args:
         APP: player
     image: player-frontend:latest
+    # The only door into the chain, and only from this computer.
     ports:
-      - "5173:80"
+      - "127.0.0.1:8443:443"
+    # The mkcert certificate of this computer, never committed. Without it compose stops here instead of creating empty folders.
+    volumes:
+      - type: bind
+        source: ./certificates/localhost.pem
+        target: /etc/nginx/certificates/certificate.pem
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./certificates/localhost-key.pem
+        target: /etc/nginx/certificates/certificate-key.pem
+        read_only: true
+        bind:
+          create_host_path: false
     networks:
       - bamboom-network
+    # nginx looks for the gateway when it starts.
     depends_on:
-      - api-gateway
+      api-gateway:
+        condition: service_healthy
 
   # -- API GATEWAY --
   api-gateway:
+    profiles: [player, full]
     build:
       context: ./api-gateway
       dockerfile: Dockerfile
     image: api-gateway:latest
-    ports:
-      - "8000:8000"
+    # No published port: reachable past nginx, a client could write the X-Forwarded-For that the limits count.
+    expose:
+      - "8000"
     networks:
       - bamboom-network
     environment:
       - PLAYER_IDENTITY_URL=http://player-identity:3000
-      - LOBBY_MATCH_URL=http://lobby-match:3000
-      - DECK_WORKSHOP_URL=http://deck-workshop:3000
-      - CARD_FORGE_URL=http://card-forge:3000
-      - PROGRESS_URL=http://progress:3000
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/health').then((answer) => process.exit(answer.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
     depends_on:
-      - player-identity
-      - lobby-match
-      - deck-workshop
-      - card-forge
-      - progress
+      player-identity:
+        condition: service_healthy
 
   # -- MICROSERVIZI --
   player-identity:
+    profiles: [player, full]
     build:
       context: ./micro-services/player-identity
       dockerfile: Dockerfile
     image: player-identity:latest
-    ports:
-      - "3001:3000"
+    # No published port: 3000 only through the gateway, 3100 only for the services of this network.
+    expose:
+      - "3000"
+      - "3100"
     networks:
       - bamboom-network
+    # The same .env as `npm run dev` (ignored by Git), for RESET_CODE_SECRET: without the file compose stops and says so.
+    # The values below win over the ones in the file.
+    env_file:
+      - path: ./micro-services/player-identity/.env
+        required: true
     environment:
+      - PORT=3000
+      - INTERNAL_PORT=3100
       - PUBLIC_ORIGIN=https://localhost:8443
       - MONGODB_URI=mongodb://mongo:27017
-      # From the .env next to this file; without it the service stops at start and says so.
-      - RESET_CODE_SECRET=${PLAYER_IDENTITY_RESET_CODE_SECRET:-}
       # Always to Mailpit: it keeps every mail, and with .env.mailpit it also sends the chosen ones through Gmail.
       - SMTP_URL=smtp://mailpit:1025
       - MAIL_FROM=Bamboom <no-reply@bamboom.test>
       # nginx and the gateway: see TRUSTED_PROXY_HOPS in micro-services/player-identity/.env.example
       - TRUSTED_PROXY_HOPS=2
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then((answer) => process.exit(answer.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
     depends_on:
       mongo:
         condition: service_healthy
@@ -78,6 +113,7 @@ services:
         condition: service_started
 
   lobby-match:
+    profiles: [full]
     build:
       context: ./micro-services/lobby-match
       dockerfile: Dockerfile
@@ -88,6 +124,7 @@ services:
       - bamboom-network
 
   deck-workshop:
+    profiles: [full]
     build:
       context: ./micro-services/deck-workshop
       dockerfile: Dockerfile
@@ -98,6 +135,7 @@ services:
       - bamboom-network
 
   card-forge:
+    profiles: [full]
     build:
       context: ./micro-services/card-forge
       dockerfile: Dockerfile
@@ -108,6 +146,7 @@ services:
       - bamboom-network
 
   progress:
+    profiles: [full]
     build:
       context: .
       dockerfile: micro-services/progress/Dockerfile
