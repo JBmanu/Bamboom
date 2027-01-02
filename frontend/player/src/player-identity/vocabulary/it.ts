@@ -26,6 +26,7 @@ export default {
     },
     orDivider: 'oppure',
     continueWithGoogle: 'Continua con Google',
+    signOut: 'Esci',
     completeGoogleProfile: {
         title: 'Benvenuto esplosivo!',
         subtitle: 'Scegli il tuo nickname e {highlight}!',

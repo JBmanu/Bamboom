@@ -24,6 +24,7 @@ export default {
     },
     orDivider: 'or',
     continueWithGoogle: 'Continue with Google',
+    signOut: 'Sign out',
     completeGoogleProfile: {
         title: 'Welcome to the explosion!',
         subtitle: 'Choose your nickname and {highlight}!',
